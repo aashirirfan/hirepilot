@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>HirePilot AI</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdnjs.cloudflare.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#0f1b2d;--mut:#5d6b7e;--line:#e3e8ef;--navy:#0f2744;--teal:#14a3a0;--soft:#e6f6f5;--bad:#c2410c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b1220;--card:#121c2e;--ink:#e8edf5;--mut:#93a1b5;--line:#22304a;--navy:#0a1626;--soft:#12333a}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{display:none;min-height:100%}body.in #app{display:flex}#auth{display:none;max-width:380px;margin:10vh auto;padding:16px}#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:9px 16px;border-radius:12px;z-index:9;display:none;max-width:90%}nav{width:224px;background:var(--navy);color:#cfe0f2;padding:18px 12px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font:700 18px Georgia,serif;color:#fff;margin:0 8px 18px}nav h1 span{color:var(--teal)}
+nav a{display:block;padding:9px 12px;border-radius:10px;cursor:pointer;color:#cfe0f2;font-size:14px;transition:.15s}nav a:hover{background:#ffffff14}nav a.on{background:var(--teal);color:#fff}
+main{flex:1;padding:26px;max-width:1100px;min-width:0}h2{font:700 24px Georgia,serif;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.stat b{display:block;font-size:26px;color:var(--teal)}.stat span{color:var(--mut);font-size:13px}
+input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;margin:3px 0 10px}textarea{min-height:90px;resize:vertical}
+label{font-size:12px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+button{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:9px 14px;font:600 14px inherit;cursor:pointer;margin:2px 4px 2px 0;transition:.15s}button:hover{filter:brightness(1.08)}button.g{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5}
+.out{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;min-height:48px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.pill{display:inline-block;background:var(--soft);color:var(--teal);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;margin-right:4px}.pill.b{background:#fde8dc;color:var(--bad)}
+.bar{display:flex;align-items:flex-end;gap:8px;height:80px}.bar div{flex:1;background:var(--teal);border-radius:6px 6px 0 0;min-height:3px;position:relative}.bar small{position:absolute;bottom:-18px;left:0;right:0;text-align:center;color:var(--mut);font-size:11px}
+.msg{padding:8px 12px;border-radius:12px;margin:6px 0;white-space:pre-wrap;max-width:88%}.msg.a{background:var(--soft)}.msg.u{background:var(--navy);color:#fff;margin-left:auto}
+.note{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}td input,td select{margin:0;padding:5px}
+.entry{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px}.entry.unread{border-left:3px solid var(--teal);padding-left:10px}.src{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.muted{color:var(--mut)}
+nav a b{background:#ffffff2e;border-radius:99px;padding:0 7px;font-size:11px;margin-left:6px}nav .sep{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.55;margin:14px 12px 4px}details summary{cursor:pointer;margin:6px 0}a .pill,a.pill{text-decoration:none}
+@media(max-width:760px){nav .sep{display:none}body.in #app{display:block}nav{width:100%;height:auto;position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;padding:8px;padding-top:calc(8px + env(safe-area-inset-top,0px))}nav h1{display:none}nav a{white-space:nowrap}main{padding:16px}.row{grid-template-columns:1fr}.tw{overflow-x:auto}}
+</style></head><body><div id="auth"></div><div id="toast"></div><div id="app"><nav id="nav"></nav><main id="main"></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="config.js"></script>
+<script src="agent.js"></script>
+<script>
+// Views in nav order. "|" starts a nav group heading.
+const VIEWS=["Dashboard","Alerts","|Job search","Master CV","Find Jobs","Apply","Outbox","Networking","Application Tracker","|Tools","AI CV Optimizer","Cover Letter Generator","Interview Coach","LinkedIn Optimizer","Career Growth Advisor","My Career Profile","Settings"];
+const SECTORS=["UN","IFI","NGO","Government","Corporate","Startup","Other"];
+const STAGES=["Interested","To Apply","Applied","Assessment","Interview Scheduled","Interview Completed","Offer Received","Rejected"];
+const PF=[["name","Full name"],["designation","Current designation"],["exp","Years / summary of experience"],["targets","Target job titles"],["industries","Preferred industries"],["locations","Locations & remote/hybrid/on-site"],["salary","Expected salary range"],["skills","Skills"],["certs","Qualifications & certifications"],["linkedin","LinkedIn URL"],["goals","Career goals"]];
+const CFG0={min_match:60,follow_up_days:7,daily_send_cap:15,agent_enabled:true,notify_email:true};
+const blank=()=>({profile:{},jobs:[],li:{},mocks:0,alert:"off",growth:"",docs:[],master:{},prefs:{},cfg:{...CFG0},sources:{},contacts:[],outbox:[],inbox:[],notes:[],status:{},lastRun:null});
+let S=blank(),view=0,sel=null,mock=[],busy=false,sb=null,USER=null,SNAP={p:"",j:{},l:""};
+const PM={name:"full_name",designation:"designation",exp:"experience",targets:"target_titles",industries:"industries",locations:"locations",salary:"salary_range",skills:"skills",certs:"certifications",linkedin:"linkedin_url",goals:"career_goals",cv:"cv_text",parsed:"parsed_summary"};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display="none",5000)};
+const chk=async p=>{const r=await p;if(r.error)throw r.error;return r.data};
+const profRow=()=>{const r={id:USER.id,growth_plan:S.growth||"",alert_frequency:S.alert||"off",master_cv:S.master||{},search_prefs:S.prefs||{},...S.cfg};for(const k in PM)r[PM[k]]=S.profile[k]||"";return r};
+const jobRow=j=>({id:j.id,user_id:USER.id,title:j.title,company:j.company||"",location:j.location||"",description:j.desc||"",url:j.url||"",deadline:j.deadline||null,fingerprint:j.fp||norm(j.title+(j.company||"")),score:j.score??null,why:j.why??null,missing:j.missing||[],ats_score:j.ats??null,ats_report:j.atsText??null,prep_plan:j.plan??null,apply_email:j.applyEmail||null,dismissed:!!j.dismissed,sector:j.sector||null});
+const appRow=j=>({user_id:USER.id,job_id:j.id,status:j.status||"Interested",applied_on:j.applied||null,interview_on:j.interview||null,follow_up_on:j.followup||null,notes:j.notes||"",channel:j.channel||"portal",screening_answers:j.answers||null});
+const liRow=()=>({original:S.li.input||null,improved:{out:S.li.out||"",tips:S.li.tips||""},score:S.li.score??null});
+let q=Promise.resolve();
+function save(){q=q.then(sync).catch(e=>toast("Save failed: "+(e.message||e)));return q}
+async function sync(){if(!USER)return;
+ const pr=profRow(),ps=JSON.stringify(pr);if(ps!==SNAP.p){await chk(sb.from("profiles").upsert(pr));SNAP.p=ps}
+ const seen=new Set();
+ for(const j of S.jobs.slice()){seen.add(j.id);let sn=SNAP.j[j.id];const jr=jobRow(j),ar=appRow(j);
+  if(!sn){const {error}=await sb.from("jobs").insert(jr);
+   if(error){if(error.code==="23505"){S.jobs=S.jobs.filter(x=>x.id!==j.id);toast("That vacancy is already in your list.");render();continue}throw error}
+   const ad=await chk(sb.from("applications").insert(ar).select("id").single());if(ad)j.appId=ad.id;sn=SNAP.j[j.id]={job:JSON.stringify(jr),app:JSON.stringify(ar)}}
+  else{if(JSON.stringify(jr)!==sn.job){await chk(sb.from("jobs").update(jr).eq("id",j.id));sn.job=JSON.stringify(jr)}
+   if(JSON.stringify(ar)!==sn.app){await chk(sb.from("applications").update(ar).eq("job_id",j.id));sn.app=JSON.stringify(ar)}}
+  if(j.cv&&j.cv!==sn.cv){await chk(sb.from("cv_versions").insert({user_id:USER.id,job_id:j.id,content:j.cv}));sn.cv=j.cv}
+  if(j.cover&&j.cover!==sn.cover){await chk(sb.from("cover_letters").insert({user_id:USER.id,job_id:j.id,style:j.coverStyle||null,content:j.cover}));sn.cover=j.cover}}
+ for(const id of Object.keys(SNAP.j))if(!seen.has(id)){await chk(sb.from("jobs").delete().eq("id",id));delete SNAP.j[id]}
+ if(S.li.input||S.li.out||S.li.score!=null){const lr=liRow(),ls=JSON.stringify(lr);if(ls!==SNAP.l){
+  if(S.li.id)await chk(sb.from("linkedin_reviews").update(lr).eq("id",S.li.id));else{const d=await chk(sb.from("linkedin_reviews").insert({user_id:USER.id,...lr}).select("id").single());S.li.id=d.id}
+  SNAP.l=ls}}}
+async function loadAll(){
+ const [p,j,a,c,cl,li,d,ss]=await Promise.all([sb.from("profiles").select("*").eq("id",USER.id).maybeSingle(),sb.from("jobs").select("*").order("first_seen_at",{ascending:false}),sb.from("applications").select("*"),
+  sb.from("cv_versions").select("job_id,content").order("created_at",{ascending:false}),sb.from("cover_letters").select("job_id,content,style").order("created_at",{ascending:false}),
+  sb.from("linkedin_reviews").select("*").order("created_at",{ascending:false}).limit(1),sb.from("documents").select("id,filename,storage_path").order("created_at",{ascending:false}),
+  sb.from("interview_sessions").select("id",{count:"exact",head:true}).not("feedback","is",null)]);
+ const [src,ct,ob,ib,nt]=await Promise.all([sb.from("job_sources").select("*"),sb.from("contacts").select("*").order("created_at",{ascending:false}),
+  sb.from("outbox").select("*").order("created_at",{ascending:false}).limit(200),sb.from("inbox_messages").select("*").order("received_at",{ascending:false}).limit(100),
+  sb.from("notifications").select("*").order("created_at",{ascending:false}).limit(150)]);
+ for(const r of [p,j,a,c,cl,li,d,ss,src,ct,ob,ib,nt])if(r.error)throw r.error;
+ const pr=p.data||{},status=S.status||{};S={...blank(),mocks:ss.count||0,alert:pr.alert_frequency||"off",growth:pr.growth_plan||"",docs:d.data||[],master:pr.master_cv||{},prefs:pr.search_prefs||{},
+  contacts:ct.data||[],outbox:ob.data||[],inbox:ib.data||[],notes:nt.data||[],status:{...status,gmail:pr.gmail_email||null},lastRun:pr.last_agent_run_at||null};
+ for(const k in CFG0)if(pr[k]!=null)S.cfg[k]=pr[k];(src.data||[]).forEach(s=>S.sources[s.provider]=s);
+ for(const k in PM)S.profile[k]=pr[PM[k]]||"";
+ const ap={};a.data.forEach(x=>ap[x.job_id]=x);const cv={},cvr={};c.data.forEach(x=>cv[x.job_id]??=x.content);cl.data.forEach(x=>cvr[x.job_id]??=x);
+ S.jobs=j.data.map(r=>{const x=ap[r.id]||{};return {id:r.id,title:r.title,company:r.company,location:r.location,url:r.url,deadline:r.deadline||"",desc:r.description,score:r.score,why:r.why,missing:r.missing||[],ats:r.ats_score,atsText:r.ats_report,plan:r.prep_plan,
+  status:x.status||"Interested",applied:x.applied_on||"",interview:x.interview_on||"",followup:x.follow_up_on||"",notes:x.notes||"",cv:cv[r.id],cover:cvr[r.id]?.content,coverStyle:cvr[r.id]?.style,
+  appId:x.id,channel:x.channel||"portal",answers:x.screening_answers||"",fp:r.fingerprint,source:r.source||"manual",sector:r.sector||"",applyEmail:r.apply_email||"",howTo:r.how_to_apply||"",
+  dismissed:!!r.dismissed,isNew:!!r.is_new&&r.source!=="manual",expired:!!r.expired,first:r.first_seen_at}});
+ if(li.data[0]){const l=li.data[0];S.li={id:l.id,input:l.original||"",out:l.improved?.out||"",tips:l.improved?.tips||"",score:l.score}}
+ SNAP={p:JSON.stringify(profRow()),j:{},l:S.li.id?JSON.stringify(liRow()):""};
+ S.jobs.forEach(x=>SNAP.j[x.id]={job:JSON.stringify(jobRow(x)),app:JSON.stringify(appRow(x)),cv:x.cv,cover:x.cover})}
+async function saveSession(fb){await chk(sb.from("interview_sessions").insert({user_id:USER.id,job_id:sel,transcript:mock,feedback:fb}))}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID();
+async function ai(p,out,json){
+ try{busy=true;if(out)out.textContent="Thinking…";
+  const {data,error}=await sb.functions.invoke("ai",{body:{prompt:p,json:!!json}});
+  if(error){let m=error.message;try{m=(await error.context.json()).error||m}catch(e){}throw new Error(m)}
+  if(data.error)throw new Error(data.error);
+  if(json)return data.json;if(out)out.textContent=data.text;return data.text}
+ catch(e){const m="Could not complete: "+(e.message||"error");if(out)out.textContent=m;else toast(m)}finally{busy=false}}
+const P=()=>S.profile;
+// The master CV is the source of truth; the pasted CV text is the fallback until it is built.
+const cvText=()=>masterText(S.master)||P().cv||"";
+const ctx=()=>PF.map(([k,l])=>P()[k]?l+": "+P()[k]:"").filter(Boolean).join("\n")+"\nCANDIDATE CV:\n"+(cvText()||"(none provided)");
+const J=id=>S.jobs.find(j=>j.id===(id||sel));
+const jctx=j=>`JOB: ${j.title} at ${j.company}\n${j.desc}`;
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,"");
+function badge(v){const n=v==="Alerts"?S.notes.filter(x=>!x.read).length:v==="Outbox"?S.outbox.filter(o=>["draft","approved","failed"].includes(o.status)).length:0;return n?`<b>${n}</b>`:""}
+function nav(){$("#nav").innerHTML="<h1>Hire<span>Pilot</span> AI</h1>"+VIEWS.map((v,i)=>v[0]==="|"?`<div class="sep">${v.slice(1)}</div>`:`<a class="${i===view?"on":""}" onclick="go(${i})">${v}${badge(v)}</a>`).join("")+`<a onclick="signOut()" style="margin-top:14px;opacity:.7">Sign out</a>`}
+/** go(index) or go("View name"). */
+function go(i){const k=typeof i==="string"?VIEWS.indexOf(i):i;view=k>=0&&VIEWS[k][0]!=="|"?k:0;nav();render();scrollTo(0,0)}
+function head(t,s){return `<h2>${t}</h2><p class="sub">${s}</p>`}
+function jsel(){if(!S.jobs.length)return `<div class="note">Add a job first in Find Jobs. HirePilot works from real job descriptions you provide.</div>`;
+ if(!J())sel=S.jobs[0].id;return `<label>Job</label><select onchange="sel=this.value;render()">${S.jobs.map(j=>`<option value="${j.id}" ${j.id===sel?"selected":""}>${esc(j.title)} · ${esc(j.company)}</option>`).join("")}</select>`}
+function needProfile(){return cvText()?"":`<div class="note">Build your Master CV first (or add your CV text in My Career Profile).</div>`}
+function outBox(id,txt){return `<div class="out" id="${id}">${esc(txt||"")}</div>`}
+function dlbtn(id,name){return `<button class="g" onclick="down('${id}','${name}')">Download .txt</button><button class="g" onclick="down('${id}','${name}','html')">Download .html (print to PDF)</button><button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText($('#${id}').textContent)">Copy</button>`}
+function down(id,name,t){const x=$("#"+id).textContent;if(!x.trim())return;
+ const body=t==="html"?`<!DOCTYPE html><meta charset=utf-8><title>${esc(name)}</title><body style="font:14px/1.5 Georgia,serif;max-width:720px;margin:30px auto;white-space:pre-wrap">${esc(x)}</body>`:x;
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([body],{type:t==="html"?"text/html":"text/plain"}));a.download=name+(t==="html"?".html":".txt");a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const SCREENS={"Dashboard":()=>dash(),"Alerts":()=>alerts(),"Master CV":()=>mastercv(),"Find Jobs":()=>jobs(),"Apply":()=>apply(),"Outbox":()=>outbox(),"Networking":()=>networking(),
+ "Application Tracker":()=>tracker(),"AI CV Optimizer":()=>cvopt(),"Cover Letter Generator":()=>cover(),"Interview Coach":()=>coach(),"LinkedIn Optimizer":()=>linkedin(),
+ "Career Growth Advisor":()=>growth(),"My Career Profile":()=>profile(),"Settings":()=>settings()};
+function render(){SCREENS[VIEWS[view]]()}
+function pct(){const f=PF.map(x=>x[0]).concat("cv");return Math.round(100*f.filter(k=>k==="cv"?cvText():P()[k]).length/f.length)}
+function dash(){const js=S.jobs,sc=js.filter(j=>j.score!=null),now=new Date().toISOString().slice(0,10);
+ const av=sc.length?Math.round(sc.reduce((a,j)=>a+j.score,0)/sc.length):null,ats=js.filter(j=>j.ats!=null),aa=ats.length?Math.round(ats.reduce((a,j)=>a+j.ats,0)/ats.length):null;
+ const applied=js.filter(j=>j.applied),days=[...Array(7)].map((_,i)=>{const d=new Date(Date.now()-(6-i)*864e5).toISOString().slice(0,10);return[d.slice(5),applied.filter(j=>j.applied===d).length]}),mx=Math.max(1,...days.map(d=>d[1]));
+ const ints=js.filter(j=>j.interview>=now).sort((a,b)=>a.interview>b.interview?1:-1),fu=js.filter(j=>j.followup&&j.followup<=now&&!["Rejected","Offer Received"].includes(j.status));
+ const top=sc.filter(j=>!j.expired).sort((a,b)=>b.score-a.score).slice(0,3);
+ $("#main").innerHTML=head(`Welcome${P().name?", "+esc(P().name.split(" ")[0]):""}`,"Your career agent. Scores appear only after AI analyses your real data.")+
+ `<div class="grid"><div class="card stat"><b>${pct()}%</b><span>Profile complete</span></div><div class="card stat"><b>${js.length}</b><span>Jobs tracked</span></div><div class="card stat"><b>${av??"—"}${av!=null?"%":""}</b><span>Avg match score</span></div><div class="card stat"><b>${aa??"—"}${aa!=null?"%":""}</b><span>CV ATS score</span></div><div class="card stat"><b>${S.li.score??"—"}</b><span>LinkedIn score</span></div><div class="card stat"><b>${applied.length}</b><span>Applications submitted</span></div><div class="card stat"><b>${S.mocks}</b><span>Mock interviews done</span></div></div>
+ <div class="row"><div class="card"><b>Top recommendations</b>${top.length?top.map(j=>`<p><span class="pill">${j.score}%</span>${esc(j.title)} · ${esc(j.company)}<br><small>${esc(j.why||"")}</small></p>`).join(""):"<p class='sub'>Add jobs and run match scoring.</p>"}</div>
+ <div class="card"><b>Upcoming interviews</b>${ints.length?ints.map(j=>`<p>${esc(j.interview)} · ${esc(j.title)}, ${esc(j.company)}</p>`).join(""):"<p class='sub'>None scheduled.</p>"}<b>Follow-ups due</b>${fu.length?fu.map(j=>`<p>${esc(j.company)} · due ${esc(j.followup)}</p>`).join(""):"<p class='sub'>None due.</p>"}</div></div>
+ <div class="card"><b>Applications, last 7 days</b><div class="bar" style="margin-bottom:22px">${days.map(d=>`<div style="height:${d[1]/mx*100}%"><small>${d[0]}</small></div>`).join("")}</div></div>
+ ${agentCard()}
+ <div class="note">Agent workflow: Master CV → agent finds and scores jobs → Apply (tailored CV, cover letter, answers) → you approve emails in the Outbox → agent tracks replies and drafts follow-ups. Nothing is sent without your approval.</div>`}
+function agentCard(){const on=Object.values(S.sources).filter(s=>s.enabled).length,drafts=S.outbox.filter(o=>["draft","approved","failed"].includes(o.status)).length,unread=S.notes.filter(n=>!n.read).length,newJobs=S.jobs.filter(j=>j.isNew).length;
+ const steps=[[mFilled(),"Build your Master CV","Master CV"],[on>0,"Choose job sources","Find Jobs"],[!!S.status.gmail,"Connect Gmail","Settings"]];
+ return `<div class="card"><b>Your agent</b><div class="grid" style="margin:10px 0 6px"><div class="stat"><b>${newJobs}</b><span>New jobs found</span></div><div class="stat"><b>${drafts}</b><span>Emails awaiting approval</span></div><div class="stat"><b>${unread}</b><span>Unread alerts</span></div><div class="stat"><b>${S.contacts.filter(c=>c.status==="messaged").length}</b><span>Contacts awaiting reply</span></div></div>
+ ${steps.filter(s=>!s[0]).length?`<p class="sub" style="margin:4px 0">Setup: ${steps.map(([d,l,v])=>d?`<span class="pill">✓ ${l}</span>`:`<a class="pill b" style="cursor:pointer" onclick="go('${v}')">${l}</a>`).join("")}</p>`:`<small class="muted">Searching ${on} source(s) daily${S.lastRun?" · last run "+esc(S.lastRun.slice(0,16).replace("T"," ")):""} · inbox checked every 30 minutes</small>`}
+ ${drafts?`<br><button onclick="go('Outbox')">Review ${drafts} email(s)</button>`:""}${unread?`<button class="g" onclick="go('Alerts')">Open alerts</button>`:""}</div>`}
+function profile(){$("#main").innerHTML=head("My Career Profile","Your targets and preferences, plus your original CV. Stored privately in your account. Your full record lives in Master CV.")+
+ `<div class="card"><div class="row">${PF.map(([k,l])=>`<div><label>${l}</label>${["exp","skills","certs","goals"].includes(k)?`<textarea id="p_${k}">${esc(P()[k])}</textarea>`:`<input id="p_${k}" value="${esc(P()[k])}">`}</div>`).join("")}</div>
+ <label>CV file (PDF, DOCX, TXT or MD; stored privately)</label><input type="file" accept=".pdf,.docx,.txt,.md" onchange="loadCv(this)"><textarea id="p_cv" style="min-height:200px">${esc(P().cv)}</textarea>
+ ${(S.docs||[]).map(d=>`<div>${esc(d.filename)} <button class="g" onclick="openDoc('${d.id}')">Open</button><button class="g" onclick="delDoc('${d.id}')">Delete</button></div>`).join("")}<div class="note">Uploading a PDF, DOCX, TXT or MD file fills the CV text below automatically. Scanned PDFs (photos of pages) have no text: paste the text instead. Then open Master CV and press Build.</div><label>CV text</label>
+ <button onclick="saveP()">Save profile</button><button class="g" onclick="extract()">Extract structured profile with AI</button>${outBox("ex",P().parsed)}</div>`}
+async function loadCv(el){const f=el.files[0];if(!f)return;
+ const ext=(f.name.split(".").pop()||"").toLowerCase(),mt={pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain",md:"text/markdown"}[ext];
+ if(!mt)return toast("Use a PDF, DOCX, TXT or MD file.");if(f.size>10485760)return toast("File is over 10 MB.");
+ const path=`${USER.id}/${Date.now()}-${f.name.replace(/[^\w.-]/g,"_")}`;
+ try{await chk(sb.storage.from("cvs").upload(path,f,{contentType:mt}).then(r=>r));let text=null;
+  try{text=(await fileText(f,ext))||null}catch(e){toast("Stored, but the text could not be read: "+e.message)}
+  const d=await chk(sb.from("documents").insert({user_id:USER.id,storage_path:path,filename:f.name,mime:mt,extracted_text:text}).select("id,filename,storage_path").single());
+  S.docs.unshift(d);if(text){P().cv=P().cv&&!confirm("Replace the current CV text with the text from this file?\n(Cancel keeps the current text; the file is still used when you build your Master CV.)")?P().cv:text;save()}
+  profile();toast(text?"Uploaded and text read. Next: open Master CV and press Build.":"Uploaded and stored privately. No text found (scanned PDF?): paste the text below.")}
+ catch(e){toast("Upload failed: "+(e.message||e))}}
+async function openDoc(id){const d=S.docs.find(x=>x.id===id);const {data,error}=await sb.storage.from("cvs").createSignedUrl(d.storage_path,60);if(error)return toast(error.message);window.open(data.signedUrl,"_blank","noopener")}
+async function delDoc(id){const d=S.docs.find(x=>x.id===id);if(!confirm("Delete this file?"))return;await sb.storage.from("cvs").remove([d.storage_path]);await sb.from("documents").delete().eq("id",id);S.docs=S.docs.filter(x=>x.id!==id);profile()}
+function saveP(){PF.map(x=>x[0]).concat("cv").forEach(k=>P()[k]=$("#p_"+k).value.trim());save();go("My Career Profile");toast("Profile saved.")}
+async function extract(){saveP2();const r=await ai("Extract from this candidate data, using only what is stated: Education, Work experience, Skills, Achievements, Certifications, Projects, and a professional summary (draft, 3 sentences, using only supported facts).\n"+ctx(),$("#ex"));if(r){P().parsed=r;save()}}
+function saveP2(){PF.map(x=>x[0]).concat("cv").forEach(k=>{const e=$("#p_"+k);if(e)P()[k]=e.value.trim()});save()}
+// Find Jobs screen: jobs() lives in agent.js.
+function addJob(){const em=($("#j_e")||{value:""}).value.trim();const j={id:uid(),title:$("#j_t").value.trim(),company:$("#j_c").value.trim(),location:$("#j_l").value.trim(),url:$("#j_u").value.trim(),deadline:$("#j_d").value,desc:$("#j_x").value.trim(),status:"Interested",notes:"",source:"manual",applyEmail:/^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+$/.test(em)?em:""};
+ if(!j.title||!j.desc)return alert("Title and description are required.");if(S.jobs.some(o=>norm(o.title+(o.company||""))===norm(j.title+j.company)))return alert("This vacancy is already in your list.");S.jobs.unshift(j);save();jobs()}
+function del(id){if(confirm("Delete this job and its application record?")){S.jobs=S.jobs.filter(j=>j.id!==id);save();jobs()}}
+async function score(id,b){const j=J(id);if(!cvText())return alert("Build your Master CV first.");b.disabled=true;b.textContent="Scoring…";
+ const r=await ai(`Score how well this candidate fits the job, strictly from evidence. JSON: {"score":0-100,"why":"2 sentences explaining the match","missing":["missing skills or qualifications, max 5"],"shortlist":true|false}\n${ctx()}\n${jctx(j)}`,null,true);
+ if(r&&typeof r.score==="number"){j.score=Math.round(r.score);j.why=r.why;j.missing=r.missing||[]}save();jobs()}
+function cvopt(){$("#main").innerHTML=head("AI CV Optimizer","Tailors your CV to one job. Never invents facts; it asks for missing information.")+`<div class="card">${jsel()}${needProfile()}<button onclick="runCv()">Optimize CV</button><button class="g" onclick="runAts()">ATS &amp; keyword report</button>${outBox("o1",J()?.cv)}${J()?.cv?dlbtn("o1","optimized-cv"):""}<div class="out" id="o2">${esc(J()?.atsText||"")}</div>
+ <details><summary>Original CV</summary><div class="out">${esc(P().cv||"")}</div></details></div>`}
+async function runCv(){const j=J();if(!j||!cvText())return;$("#o1").textContent="Thinking…";const r=await genCv(j);if(r){j.cv=r;save();cvopt()}else $("#o1").textContent=""}
+async function runAts(){const j=J();if(!j||!cvText())return;const r=await ai(`ATS analysis of the candidate CV against the job. JSON: {"score":0-100,"matched":[keywords found],"missing":[keywords absent],"format_issues":[strings],"improvements":[strings]}\n${ctx()}\n${jctx(j)}`,null,true);
+ if(r){j.ats=Math.round(r.score);j.atsText=`ATS score: ${j.ats}/100\nMatched: ${(r.matched||[]).join(", ")}\nMissing: ${(r.missing||[]).join(", ")}\nFormat: ${(r.format_issues||[]).join("; ")}\nImprove: ${(r.improvements||[]).join("; ")}`;save();$("#o2").textContent=j.atsText}}
+function linkedin(){$("#main").innerHTML=head("LinkedIn Optimizer","Paste your current profile text. HirePilot cannot edit LinkedIn; you copy the improvements yourself.")+`<div class="card"><label>Your current LinkedIn headline, About and experience</label><textarea id="li_in" style="min-height:160px">${esc(S.li.input||"")}</textarea><button onclick="runLi()">Generate improvements</button><button class="g" onclick="scoreLi()">Profile strength score</button>${S.li.score!=null?`<span class="pill">${S.li.score}/100</span>`:""}${outBox("lo",S.li.out)}${dlbtn("lo","linkedin")}<div class="out">${esc(S.li.tips||"")}</div></div>`}
+async function runLi(){S.li.input=$("#li_in").value;const r=await ai(`Rewrite for LinkedIn using only supported facts: 5 headline options, an About section, improved experience descriptions, skills to add, Featured section ideas, certifications/education tips. Ready to copy.\nPROFILE TEXT:\n${S.li.input}\n${ctx()}`,$("#lo"));if(r){S.li.out=r;save()}}
+async function scoreLi(){S.li.input=$("#li_in").value;const r=await ai(`Score this LinkedIn profile text. JSON: {"score":0-100,"tips":["prioritized actionable improvements"]}\n${S.li.input}\n${ctx()}`,null,true);if(r){S.li.score=Math.round(r.score);S.li.tips="Priorities:\n"+(r.tips||[]).map((t,i)=>(i+1)+". "+t).join("\n");save();linkedin()}}
+function cover(){$("#main").innerHTML=head("Cover Letter Generator","Tailored to the company and role. Edit freely before use.")+`<div class="card">${jsel()}${needProfile()}<label>Style</label><select id="cs">${["Professional","Confident","Concise","Enthusiastic","Executive"].map(s=>`<option>${s}</option>`).join("")}</select><button onclick="runCl()">Generate / regenerate</button><textarea id="clt" style="min-height:300px;margin-top:10px">${esc(J()?.cover||"")}</textarea><button class="g" onclick="J().cover=$('#clt').value;save()">Save edits</button><div id="clo" style="display:none"></div><button class="g" onclick="$('#clo').textContent=$('#clt').value;down('clo','cover-letter')">Download .txt</button><button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText($('#clt').value)">Copy</button></div>`}
+async function runCl(){const j=J();if(!j||!cvText())return;const t=$("#clt");const r=await ai(`Write a ${$("#cs").value} cover letter for this job. Use only real experience from the candidate data, name the company and role, pick the 2-3 most relevant strengths, avoid cliches and generic AI phrasing, under 330 words. If key info is missing, add a final line "[Please confirm: ...]".\n${ctx()}\n${jctx(j)}`,t);if(r){t.value=r;j.cover=r;j.coverStyle=$("#cs").value;save()}}
+function coach(){$("#main").innerHTML=head("Interview Coach","Preparation plan, STAR coaching and one-question-at-a-time mock interviews.")+`<div class="card">${jsel()}${needProfile()}<button onclick="runPlan()">Interview prep plan</button><button class="g" onclick="startMock()">Start mock interview</button>${outBox("pl",J()?.plan)}${J()?.plan?dlbtn("pl","interview-plan"):""}</div><div class="card" id="mk" style="display:${mock.length?"block":"none"}"><div id="mc"></div><textarea id="ma" placeholder="Your answer"></textarea><button onclick="ans()">Send answer</button><button class="g" onclick="endMock()">End &amp; get feedback</button><span id="mic"></span></div>`;drawMock();mic()}
+async function runPlan(){const j=J();if(!j||!cvText())return;const r=await ai(`Build an interview preparation plan for this candidate and job. Sections: Company/role overview (only what the job text supports; say if unknown), Likely questions (HR, technical, behavioral, situational, role-specific), STAR drafts built ONLY from the candidate's real experience (mark gaps to fill), Questions to ask the interviewer, Salary negotiation tips, 30-second introduction, Interview-day checklist, a 5-day study plan.\n${ctx()}\n${jctx(j)}`,$("#pl"));if(r){j.plan=r;save()}}
+function drawMock(){const c=$("#mc");if(!c)return;c.innerHTML=mock.map(m=>`<div class="msg ${m.r==="assistant"?"a":"u"}">${esc(m.content)}</div>`).join("")}
+async function turn(){const j=J();const o=document.createElement("div");o.className="msg a";$("#mc").appendChild(o);const r=await ai(`You are a realistic interviewer for ${j.title} at ${j.company}. Ask exactly ONE question at a time, mixing behavioral, technical and situational. After each candidate answer, give 2 lines of feedback (relevance, structure, evidence) and a score /10, then ask the next question. Job and candidate:\n${jctx(j)}\n${ctx()}\nTranscript so far:\n${mock.map(m=>m.r.toUpperCase()+": "+m.content).join("\n")||"(start)"}\nRespond as the interviewer.`,o);if(r){mock.push({r:"assistant",content:r});}drawMock()}
+function startMock(){if(!J()||!cvText())return;mock=[];$("#mk").style.display="block";turn()}
+function ans(){const t=$("#ma").value.trim();if(!t||busy)return;mock.push({r:"user",content:t});$("#ma").value="";drawMock();turn()}
+async function endMock(){const o=document.createElement("div");o.className="msg a";$("#mc").appendChild(o);await ai(`Give final mock-interview feedback: overall score /100, per-answer scores, strengths, weaknesses, improved sample answers (using only the candidate's real experience), and a personalized improvement plan.\n${mock.map(m=>m.r.toUpperCase()+": "+m.content).join("\n")}\n${ctx()}`,o);try{await saveSession(o.textContent);S.mocks++}catch(e){toast("Could not save interview: "+e.message)}}
+function mic(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R||!$("#mic"))return;$("#mic").innerHTML='<button class="g" id="mb">🎤 Dictate</button>';
+ $("#mb").onclick=()=>{const r=new R();r.interimResults=false;r.onresult=e=>{$("#ma").value+=" "+e.results[0][0].transcript};r.onerror=()=>toast("Voice input unavailable");r.start()}}
+function tracker(){const now=new Date().toISOString().slice(0,10);$("#main").innerHTML=head("Application Tracker","Update status, dates and notes. Follow-ups and interviews feed your dashboard.")+`<div class="card tw"><table><tr><th>Role</th><th>Status</th><th>Applied</th><th>Interview</th><th>Follow-up</th><th>CV/CL</th><th>Notes</th></tr>${S.jobs.filter(j=>!j.dismissed&&(j.status!=="Interested"||j.cv||j.cover||j.source==="manual")).map(j=>`<tr><td><a style="cursor:pointer;color:inherit" onclick="sel='${j.id}';go('Apply')">${esc(j.title)}</a><br><small>${esc(j.company)}${j.channel==="email"?" · by email":""}</small></td><td><select onchange="up('${j.id}','status',this.value)">${STAGES.map(s=>`<option ${s===j.status?"selected":""}>${s}</option>`).join("")}</select></td><td><input type="date" value="${j.applied||""}" onchange="up('${j.id}','applied',this.value)"></td><td><input type="date" value="${j.interview||""}" onchange="up('${j.id}','interview',this.value)"></td><td><input type="date" value="${j.followup||""}" onchange="up('${j.id}','followup',this.value)" style="${j.followup&&j.followup<=now?"border-color:var(--bad)":""}"></td><td>${j.cv?"CV ✓ ":""}${j.cover?"CL ✓":""}</td><td><input value="${esc(j.notes)}" onchange="up('${j.id}','notes',this.value)"></td></tr>`).join("")||"<tr><td>No applications yet.</td></tr>"}</table></div><div class="note">Shows vacancies you are working on (agent-found jobs appear here once you prepare or apply). Email applications update automatically when sent; replies and interview invitations update the status from your Gmail.</div>`}
+function up(id,k,v){J(id)[k]=v;save()}
+function growth(){$("#main").innerHTML=head("Career Growth Advisor","Prioritized, practical recommendations from your profile and the jobs you track.")+`<div class="card">${needProfile()}<button onclick="runG()">Generate growth plan</button>${outBox("go",S.growth)}</div>`}
+async function runG(){const r=await ai(`Create a prioritized career growth plan: top 5 skill gaps (use the tracked jobs' repeated requirements), courses/certifications to take (name types and providers; say to verify current details), career paths, in-demand skills, transferable skills, 3 portfolio projects, salary-negotiation prep, positioning improvements. Rank by impact.\n${ctx()}\nTRACKED JOBS:\n${S.jobs.map(j=>j.title+" at "+j.company+" (missing: "+(j.missing||[]).join(", ")+")").join("\n")||"none"}`,$("#go"));if(r){S.growth=r;save()}}
+function settings(){$("#main").innerHTML=head("Settings","Account, Gmail, agent, alerts and privacy.")+agentSettings()+`<div class="card"><p>Signed in as <b>${esc(USER.email)}</b></p><label>Email summary frequency</label><select onchange="S.alert=this.value;save()">${["off","daily","weekly"].map(a=>`<option ${S.alert===a?"selected":""}>${a}</option>`).join("")}</select><div class="note">In-app alerts are always on. The email summary is sent from your connected Gmail to yourself.</div>
+ <p>Your data is stored in your private Supabase account and is only readable by you. AI features send the relevant profile, job and email text to the AI provider through secure server functions. Gmail access tokens are kept on the server and never reach the browser.</p>
+ <button class="g" onclick="signOut()">Sign out</button><button class="g" onclick="wipe()">Delete all my data</button><button class="g" onclick="delAcct()">Delete my account</button></div>`}
+async function wipe(){if(!confirm("Delete ALL your jobs, documents and profile data? This cannot be undone."))return;
+ try{const {data}=await sb.storage.from("cvs").list(USER.id);if(data?.length)await sb.storage.from("cvs").remove(data.map(f=>USER.id+"/"+f.name));
+  for(const t of ["outbox","inbox_messages","contacts","jobs","linkedin_reviews","interview_sessions","documents","notifications","agent_runs","job_sources"])await chk(sb.from(t).delete().eq("user_id",USER.id));
+  await chk(sb.from("profiles").delete().eq("id",USER.id));await loadAll();go(0);toast("All data deleted.")}catch(e){toast("Delete failed: "+(e.message||e))}}
+async function delAcct(){if(!confirm("Permanently delete your account and all data?"))return;
+ const {error}=await sb.functions.invoke("delete-account");if(error)return toast("Could not delete account: "+error.message);await signOut()}
+async function signOut(){await sb.auth.signOut()}
+function showAuth(){document.body.classList.remove("in");const a=$("#auth");a.style.display="block";
+ a.innerHTML=`<div class="card"><h2>Hire<span style="color:var(--teal)">Pilot</span> AI</h2><p class="sub">Sign in to your private career workspace.</p><label>Email</label><input id="ae" type="email" autocomplete="email"><label>Password (8+ characters)</label><input id="ap" type="password" autocomplete="current-password"><button onclick="authDo('in')">Sign in</button><button class="g" onclick="authDo('up')">Create account</button><button class="g" onclick="authDo('reset')">Forgot password</button><p id="am" class="sub"></p></div>`}
+async function authDo(k){const e=$("#ae").value.trim(),p=$("#ap").value,m=$("#am");m.textContent="";if(!e)return m.textContent="Enter your email.";
+ if(k==="reset"){const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href.split("#")[0]});m.textContent=error?error.message:"If that account exists, a reset email was sent.";return}
+ if(p.length<8)return m.textContent="Password must be at least 8 characters.";
+ const {data,error}=k==="up"?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+ if(error)m.textContent=error.message;else if(k==="up"&&!data.session)m.textContent="Check your email to confirm your account, then sign in."}
+async function start(){$("#auth").style.display="none";
+ try{await loadAll();document.body.classList.add("in");view=0;
+  const g=(location.hash.match(/gmail=([\w-]+)/)||[])[1];if(g){history.replaceState(null,"",location.pathname+location.search);
+   toast({connected:"Gmail connected.",cancelled:"Gmail connection cancelled.",expired:"That Gmail link expired. Try again.","no-refresh-token":"Google did not grant offline access. Remove HirePilot at myaccount.google.com/permissions and connect again.","missing-permission":"Please tick both Gmail permissions when connecting."}[g]||"Gmail connection failed.");if(g==="connected")view=VIEWS.indexOf("Settings")}
+  nav();render();startPolling();
+  agentCall("status").then(s=>{S.status={...S.status,...s};if(["Settings","Find Jobs","Outbox","Alerts","Dashboard"].includes(VIEWS[view]))render()}).catch(()=>{})}
+ catch(e){$("#auth").style.display="block";$("#auth").innerHTML=`<div class="card"><p>Could not load your data: ${esc(e.message||e)}</p><p class="sub">Check that the database migration has been applied (see README).</p><button onclick="start()">Retry</button><button class="g" onclick="signOut()">Sign out</button></div>`}}
+function boot(){const C=window.HP_CONFIG||{};
+ if(!C.SUPABASE_URL||!C.SUPABASE_ANON_KEY||!window.supabase){$("#auth").style.display="block";$("#auth").innerHTML='<div class="card"><h2>Setup needed</h2><p>Copy <code>config.example.js</code> to <code>config.js</code> and add your Supabase project URL and anon key. See README.md.</p></div>';return}
+ sb=supabase.createClient(C.SUPABASE_URL,C.SUPABASE_ANON_KEY);
+ sb.auth.onAuthStateChange((ev,s)=>{setTimeout(()=>{
+  if(ev==="PASSWORD_RECOVERY"){const n=prompt("Enter a new password (8+ characters)");if(n&&n.length>=8)sb.auth.updateUser({password:n}).then(r=>toast(r.error?r.error.message:"Password updated."))}
+  if(s?.user){if(!USER||USER.id!==s.user.id){USER=s.user;start()}}else{USER=null;showAuth()}},0)})}
+boot();
+</script></body></html>
