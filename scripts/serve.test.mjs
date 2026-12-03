@@ -16,7 +16,10 @@ const get = (path, method = "GET") => new Promise((ok, no) => {
 test("serves the app with security headers", async () => {
   const r = await get("/");
   assert.equal(r.status, 200);
-  assert.match(r.body, /HirePilot AI/);
+  assert.match(r.body, /<title>HirePilot<\/title>/);
+  const fav = await get("/favicon.svg"), png = await get("/icon-180.png");
+  assert.equal(fav.status, 200); assert.match(fav.headers["content-type"], /image\/svg\+xml/);
+  assert.equal(png.status, 200); assert.match(png.headers["content-type"], /image\/png/);
   assert.equal(r.headers["x-frame-options"], "DENY");
   assert.equal(r.headers["x-content-type-options"], "nosniff");
   assert.match(r.headers["content-type"], /text\/html/);

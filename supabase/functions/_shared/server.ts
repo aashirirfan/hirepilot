@@ -1,11 +1,12 @@
-// Runtime glue for the Edge Functions: env, Supabase clients, OpenAI, Google OAuth/Gmail. Agent logic lives in agent.ts.
+// Runtime glue for the Edge Functions: env, Supabase clients, AI providers, Google OAuth/Gmail. Agent logic lives in agent.ts.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { b64url, signState } from "./lib.ts";
+import { AiError, chatWithFallback, configured } from "./llm.ts";
 import type { Ctx } from "./agent.ts";
 
 export const env = (k: string) => Deno.env.get(k) ?? "";
-export const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
-export const reply = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
+export const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Expose-Headers": "Retry-After" };
+export const reply = (b: unknown, status = 200, retryAfter?: number) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json", ...(retryAfter ? { "Retry-After": String(retryAfter) } : {}) } });
 export class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
 
 export const adminClient = () => createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false, autoRefreshToken: false } });
@@ -16,22 +17,14 @@ export async function callerId(req: Request): Promise<string | null> {
 }
 
 export const SYSTEM = "You are HirePilot, a career agent. NEVER invent qualifications, employers, achievements, dates or metrics that are not in the candidate data; if something is missing, say so. Be specific and concise. Plain text with short headings; no markdown symbols like ** or #.";
-/** One OpenAI chat call. json=true returns a parsed object. Throws on any failure (callers decide on fallbacks). */
+/** One AI call through whichever providers are configured (OpenAI, Gemini, Groq, OpenRouter; see llm.ts).
+ *  json=true returns a parsed object. Throws on failure (callers decide on fallbacks). */
 export async function chat(prompt: string, json = false, fetchFn: typeof fetch = fetch): Promise<any> {
-  const key = env("OPENAI_API_KEY");
-  if (!key) throw new HttpError(503, "AI is not configured: set the OPENAI_API_KEY secret.");
-  const r = await fetchFn("https://api.openai.com/v1/chat/completions", {
-    method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: env("OPENAI_MODEL") || "gpt-4o-mini",
-      messages: [{ role: "system", content: SYSTEM + (json ? " Reply with a single valid JSON object only." : "") }, { role: "user", content: prompt }],
-      ...(json ? { response_format: { type: "json_object" } } : {}),
-    }),
-  });
-  if (!r.ok) throw new Error(`AI provider error (${r.status})`);
-  const text = (await r.json()).choices?.[0]?.message?.content ?? "";
-  return json ? JSON.parse(text) : text;
+  const r = await chatWithFallback({ system: SYSTEM, prompt, json, env, fetch: fetchFn });
+  return json ? r.json : r.text;
 }
+export const aiProviders = () => configured(env).map((p) => p.id);
+export { AiError };
 
 // ---------- Google OAuth (Gmail) ----------
 export const GMAIL_SCOPES = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.readonly";

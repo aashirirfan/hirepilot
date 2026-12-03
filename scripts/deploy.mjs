@@ -1,5 +1,6 @@
 // One-command deployment to the linked Supabase project. Run after `npx supabase login` and
-// `npx supabase link --project-ref <ref>`.  Usage: npm run deploy  [-- --skip-db] [-- --skip-functions]
+// `npx supabase link --project-ref <ref>`.  Usage: npm run deploy  [-- --skip-db] [-- --skip-functions] [-- --yes]
+// --yes answers the Supabase CLI's "change a hosted project?" confirmations (needed in non-interactive runs).
 // Steps: check .env -> push database migrations -> set server secrets -> deploy the 5 Edge Functions ->
 // write web/config.js (anon key only) -> write supabase/cron.local.sql (git-ignored) for the scheduler.
 import { spawnSync } from "node:child_process";
@@ -7,13 +8,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { check, paths } from "./env.mjs";
+import { check, LOCAL_ONLY, paths } from "./env.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const win = process.platform === "win32";
 // On Windows npx is a .cmd and needs a shell; quote arguments with spaces (e.g. C:\Users\Aashir Irfan\...).
 const q = (a) => (win && /[\s"&|<>^]/.test(a) ? `"${a.replace(/"/g, '""')}"` : a);
 const args = process.argv.slice(2);
+const YES = args.includes("--yes") ? ["--yes"] : [];
 const step = (t) => console.log(`\n== ${t}`);
 const fail = (m) => { console.error(`\n✗ ${m}`); process.exit(1); };
 /** Runs the project's pinned Supabase CLI. Secrets are never passed on the command line. */
@@ -31,11 +33,12 @@ const refFile = join(root, "supabase", ".temp", "project-ref");
 const ref = existsSync(refFile) ? readFileSync(refFile, "utf8").trim() : "";
 if (!/^[a-z]{20}$/.test(ref)) fail("No linked project. Run:  npx supabase login   then   npx supabase link --project-ref YOUR-PROJECT-REF");
 console.log(`  linked project: ${ref}`);
+if (env.values.SUPABASE_URL && env.values.SUPABASE_URL !== `https://${ref}.supabase.co`) fail(`.env SUPABASE_URL is ${env.values.SUPABASE_URL} but the CLI is linked to ${ref}. Link the right project first.`);
 
 // 2. Database
 if (!args.includes("--skip-db")) {
   step("Applying database migrations (you may be asked for the database password)");
-  cli(["db", "push", "--remote"]);
+  cli(["db", "push", "--remote", ...YES]);
 }
 
 // 3. Secrets: only non-empty values, via a private temp file that is deleted straight after.
@@ -43,24 +46,28 @@ step("Setting server secrets");
 const dir = mkdtempSync(join(tmpdir(), "hp-"));
 try {
   const file = join(dir, "secrets.env");
-  writeFileSync(file, Object.entries(env.values).filter(([k, v]) => v && !k.startsWith("SUPABASE_")).map(([k, v]) => `${k}=${v}`).join("\n") + "\n", { mode: 0o600 });
-  cli(["secrets", "set", "--env-file", file]);
+  writeFileSync(file, Object.entries(env.values).filter(([k, v]) => v && !LOCAL_ONLY(k)).map(([k, v]) => `${k}=${v}`).join("\n") + "\n", { mode: 0o600 });
+  cli(["secrets", "set", "--env-file", file, ...YES]);
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
 // 4. Functions (bundled by Supabase's servers: no Docker needed)
 if (!args.includes("--skip-functions")) {
   step("Deploying Edge Functions");
   for (const [fn, open] of [["ai", false], ["agent", false], ["delete-account", false], ["gmail-oauth", true], ["agent-cron", true]])
-    cli(["functions", "deploy", fn, "--use-api", ...(open ? ["--no-verify-jwt"] : [])]);
+    cli(["functions", "deploy", fn, "--use-api", ...(open ? ["--no-verify-jwt"] : []), ...YES]);
 }
 
 // 5. Browser config: the PUBLIC anon/publishable key only.
 step("Writing web/config.js");
-let keys;
-try { keys = JSON.parse(cli(["projects", "api-keys", "-o", "json"], { capture: true })); } catch { fail("Could not read the project's API keys"); }
-const list = Array.isArray(keys) ? keys : keys.keys ?? [];
-const anon = list.find((k) => k.name === "anon" || k.type === "publishable" || k.type === "legacy" && k.name === "anon");
-const key = anon?.api_key ?? anon?.key ?? "";
+// Prefer the publishable key from .env; otherwise ask the CLI (which lists public keys without --reveal).
+let key = env.values.SUPABASE_PUBLISHABLE_KEY ?? "";
+if (!key) {
+  let keys;
+  try { keys = JSON.parse(cli(["projects", "api-keys", "-o", "json"], { capture: true })); } catch { fail("Could not read the project's API keys"); }
+  const list = Array.isArray(keys) ? keys : keys.keys ?? [];
+  const anon = list.find((k) => k.name === "anon" || k.type === "publishable");
+  key = anon?.api_key ?? anon?.key ?? "";
+}
 const role = (() => { try { return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role; } catch { return null; } })();
 if (!key || key.startsWith("sb_secret_") || role === "service_role" || (role !== "anon" && !key.startsWith("sb_publishable_"))) fail("Could not find the public anon key safely. Copy it from Project Settings > API into web/config.js by hand.");
 writeFileSync(paths.config, `// Generated by npm run deploy. Both values are public by design; RLS protects the data.\n// NEVER put the service_role / secret key here.\nwindow.HP_CONFIG = { SUPABASE_URL: "https://${ref}.supabase.co", SUPABASE_ANON_KEY: "${key}" };\n`);

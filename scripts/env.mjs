@@ -23,15 +23,32 @@ export function parseEnv(text) {
 export const mask = (v) => (!v ? "(empty)" : v.length <= 8 ? "••••" : `${v.slice(0, 4)}…${v.slice(-2)} (${v.length} chars)`);
 
 const RULES = [
-  ["OPENAI_API_KEY", true, (v) => /^sk-[A-Za-z0-9_-]{20,}$/.test(v), "should start with sk- (platform.openai.com/api-keys)"],
-  ["OPENAI_MODEL", true, (v) => /^[a-z0-9.:_-]+$/i.test(v), "e.g. gpt-4o-mini"],
+  // AI: at least one of these four keys is required (checked below); more keys = automatic fallback.
+  ["OPENAI_API_KEY", false, (v) => /^sk-(?!or-)[A-Za-z0-9_-]{20,}$/.test(v), "starts with sk- (platform.openai.com/api-keys); an sk-or-... key belongs in OPENROUTER_API_KEY"],
+  ["GEMINI_API_KEY", false, (v) => /^(AIza[A-Za-z0-9_-]{30,}|AQ.[A-Za-z0-9._-]{20,})$/.test(v), "starts with AIza or AQ. (aistudio.google.com/app/apikey)"],
+  ["GROQ_API_KEY", false, (v) => /^gsk_[A-Za-z0-9]{20,}$/.test(v), "starts with gsk_ (console.groq.com/keys)"],
+  ["OPENROUTER_API_KEY", false, (v) => /^sk-or-[A-Za-z0-9_-]{20,}$/.test(v), "starts with sk-or- (openrouter.ai/settings/keys)"],
+  ["OPENAI_MODEL", false, (v) => /^[a-z0-9.:/_-]+$/i.test(v), "e.g. gpt-4o-mini"],
+  ["GEMINI_MODEL", false, (v) => /^[a-z0-9.:/_-]+$/i.test(v), "e.g. gemini-flash-latest"],
+  ["GROQ_MODEL", false, (v) => /^[a-z0-9.:/_-]+$/i.test(v), "e.g. openai/gpt-oss-120b"],
+  ["OPENROUTER_MODEL", false, (v) => /^[a-z0-9.:/_-]+$/i.test(v), "e.g. openrouter/free"],
+  ["AI_PROVIDER_ORDER", false, (v) => v.split(",").every((x) => ["openai", "gemini", "groq", "openrouter"].includes(x.trim())), "comma list of openai, gemini, groq, openrouter"],
   ["APP_URL", true, (v) => { try { const u = new URL(v); return (u.protocol === "https:" || u.hostname === "localhost") && !v.endsWith("/"); } catch { return false; } }, "a full address like http://localhost:3000 or https://your-site, no / at the end (https unless localhost)"],
-  ["GOOGLE_CLIENT_ID", true, (v) => /\.apps\.googleusercontent\.com$/.test(v), "ends with .apps.googleusercontent.com"],
-  ["GOOGLE_CLIENT_SECRET", true, (v) => v.length >= 20, "the client secret from Google (usually starts with GOCSPX-)"],
+  // Gmail is optional: without it, emails are sent from your own mail app and replies are tracked by hand.
+  ["GOOGLE_CLIENT_ID", false, (v) => /\.apps\.googleusercontent\.com$/.test(v), "ends with .apps.googleusercontent.com"],
+  ["GOOGLE_CLIENT_SECRET", false, (v) => v.length >= 20, "the client secret from Google (usually starts with GOCSPX-)"],
   ["CRON_SECRET", true, (v) => v.length >= 32 && !/^(.)\1+$/.test(v), "at least 32 random characters (see README)"],
   ["JSEARCH_API_KEY", false, (v) => /^[A-Za-z0-9]{30,}$/.test(v), "the X-RapidAPI-Key value"],
   ["RELIEFWEB_APPNAME", false, (v) => /^[A-Za-z0-9._-]{3,80}$/.test(v), "the appname ReliefWeb approved"],
+  // Local reference only: npm run deploy never uploads SUPABASE_* lines (Supabase injects its own into functions).
+  ["SUPABASE_URL", false, (v) => /^https:\/\/[a-z]{20}\.supabase\.co$/.test(v), "https://<project-ref>.supabase.co (no /rest/v1/ at the end)"],
+  ["SUPABASE_PUBLISHABLE_KEY", false, (v) => v.startsWith("sb_publishable_") || jwtRole(v) === "anon", "the sb_publishable_... (or legacy anon) key"],
+  ["SUPABASE_SECRET_KEY", false, (v) => v.startsWith("sb_secret_") || jwtRole(v) === "service_role", "the sb_secret_... (or legacy service_role) key"],
 ];
+const QUIET = new Set(["OPENAI_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "OPENAI_MODEL", "GEMINI_MODEL", "GROQ_MODEL", "OPENROUTER_MODEL", "AI_PROVIDER_ORDER", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"]);
+export const AI_KEYS = ["OPENAI_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"];
+/** Lines in .env that stay on this computer: never uploaded as function secrets. */
+export const LOCAL_ONLY = (k) => k.startsWith("SUPABASE_");
 
 function jwtRole(key) {
   try { return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role ?? null; } catch { return null; }
@@ -50,15 +67,18 @@ export function check(p = paths) {
   errors.push(...problems);
   for (const [k, required, ok, hint] of RULES) {
     const v = values[k] ?? "";
-    if (!v) { (required ? errors : warnings).push(`${k} is empty${required ? "" : " (optional)"}: ${hint}`); lines.push(`  ${required ? "✗" : "-"} ${k} ${mask(v)}`); continue; }
+    // Empty optional tuning values (models, order) are normal: no warning for them.
+    if (!v) { if (required) errors.push(`${k} is empty: ${hint}`); else if (!QUIET.has(k)) warnings.push(`${k} is empty (optional): ${hint}`); lines.push(`  ${required ? "✗" : "-"} ${k} ${mask(v)}`); continue; }
     if (v.includes("...") || /YOUR|PASTE/i.test(v)) { errors.push(`${k} still holds the example placeholder`); lines.push(`  ✗ ${k} placeholder`); continue; }
     if (!ok(v)) { errors.push(`${k} looks wrong: ${hint}`); lines.push(`  ✗ ${k} ${mask(v)}`); continue; }
     lines.push(`  ✓ ${k} ${mask(v)}`);
   }
   for (const k of Object.keys(values)) {
-    if (k.startsWith("SUPABASE_")) errors.push(`${k}: remove it from .env (Supabase provides SUPABASE_* to functions itself, and the CLI rejects them)`);
-    else if (!RULES.some((r) => r[0] === k) && k !== "OAUTH_STATE_SECRET") warnings.push(`${k} is not used by HirePilot`);
+    if (!RULES.some((r) => r[0] === k) && k !== "OAUTH_STATE_SECRET") warnings.push(`${k} is not used by HirePilot`);
   }
+  if (!AI_KEYS.some((k) => values[k])) errors.push(`Add at least one AI key: ${AI_KEYS.join(", ")} (free: Gemini, Groq, OpenRouter)`);
+  if (!!values.GOOGLE_CLIENT_ID !== !!values.GOOGLE_CLIENT_SECRET) errors.push("Gmail needs both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or leave both empty to skip Gmail)");
+  if (values.SUPABASE_PUBLISHABLE_KEY && values.SUPABASE_PUBLISHABLE_KEY === values.SUPABASE_SECRET_KEY) errors.push("SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY are the same value");
   const gi = existsSync(p.gitignore) ? readFileSync(p.gitignore, "utf8") : "";
   if (!/^\.env$/m.test(gi)) errors.push(".gitignore must list .env so secrets are never committed");
 
@@ -69,6 +89,8 @@ export function check(p = paths) {
     const role = jwtRole(cfg.key);
     if (role === "service_role" || cfg.key.startsWith("sb_secret_")) errors.push("web/config.js holds the SECRET service key. Replace it with the anon/publishable key NOW and rotate the secret key in Supabase.");
     else if (role !== "anon" && !cfg.key.startsWith("sb_publishable_")) errors.push("web/config.js: SUPABASE_ANON_KEY is not an anon/publishable key");
+    if (values.SUPABASE_URL && cfg.url && values.SUPABASE_URL !== cfg.url) errors.push("web/config.js: SUPABASE_URL differs from SUPABASE_URL in .env (two different projects?)");
+    if (values.SUPABASE_PUBLISHABLE_KEY && cfg.key && values.SUPABASE_PUBLISHABLE_KEY !== cfg.key) warnings.push("web/config.js uses a different public key than SUPABASE_PUBLISHABLE_KEY in .env");
     lines.push(`  ${errors.some((e) => e.startsWith("web/config.js")) ? "✗" : "✓"} web/config.js ${cfg.url || "(no url)"}`);
   }
   return { errors, warnings, lines, values };
@@ -81,12 +103,26 @@ export async function live(values) {
     try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(15000) }); out.push(`${r.ok ? "  ✓" : "  ✗"} ${name}: ${r.ok ? "accepted" : "rejected (" + r.status + ")"}`); return r.ok; }
     catch (e) { out.push(`  ? ${name}: could not reach the service (${e.message})`); return null; }
   };
-  if (values.OPENAI_API_KEY) {
-    await probe("OpenAI key", "https://api.openai.com/v1/models", { Authorization: `Bearer ${values.OPENAI_API_KEY}` });
-    if (values.OPENAI_MODEL) await probe(`OpenAI model ${values.OPENAI_MODEL}`, `https://api.openai.com/v1/models/${encodeURIComponent(values.OPENAI_MODEL)}`, { Authorization: `Bearer ${values.OPENAI_API_KEY}` });
+  // A tiny real request per AI provider: proves the key AND the model the app will use (same defaults as llm.ts).
+  for (const [name, key, base, model] of [
+    ["OpenAI", values.OPENAI_API_KEY, "https://api.openai.com/v1", values.OPENAI_MODEL || "gpt-4o-mini"],
+    ["Gemini", values.GEMINI_API_KEY, "https://generativelanguage.googleapis.com/v1beta/openai", values.GEMINI_MODEL || "gemini-flash-latest"],
+    ["Groq", values.GROQ_API_KEY, "https://api.groq.com/openai/v1", values.GROQ_MODEL || "openai/gpt-oss-120b"],
+    ["OpenRouter", values.OPENROUTER_API_KEY, "https://openrouter.ai/api/v1", values.OPENROUTER_MODEL || "openrouter/free"],
+  ]) {
+    if (!key) continue;
+    try {
+      const r = await fetch(`${base}/chat/completions`, {
+        method: "POST", signal: AbortSignal.timeout(45000), headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages: [{ role: "user", content: "Reply with the single word OK." }] }),
+      });
+      const body = await r.text();
+      const reason = r.ok ? "" : (() => { try { const j = JSON.parse(body); return String((Array.isArray(j) ? j[0] : j)?.error?.message ?? "").slice(0, 140); } catch { return ""; } })();
+      out.push(r.ok ? `  ✓ ${name} (${model}): answered` : `  ✗ ${name} (${model}): rejected (${r.status})${reason ? " " + reason : ""}`);
+    } catch (e) { out.push(`  ? ${name}: could not reach the service (${e.message})`); }
   }
   if (values.JSEARCH_API_KEY) await probe("JSearch key", "https://jsearch.p.rapidapi.com/search?query=accountant&country=pk&num_pages=1", { "X-RapidAPI-Key": values.JSEARCH_API_KEY, "X-RapidAPI-Host": "jsearch.p.rapidapi.com" });
-  out.push("  - Google client: checked when you press Connect Gmail in the app (it cannot be tested without signing in)");
+  if (values.GOOGLE_CLIENT_ID) out.push("  - Google client: checked when you press Connect Gmail in the app (it cannot be tested without signing in)");
   return out;
 }
 

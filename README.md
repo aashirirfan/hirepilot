@@ -30,7 +30,21 @@ npx supabase login
 npx supabase link --project-ref YOUR-PROJECT-REF
 ```
 
-### 2. Gmail access (Google Cloud, free)
+### 2. AI key (required: at least one)
+The app works with any of these. Each takes about 2 minutes; each key is shown only once, so copy it straight away. Add more than one and the app automatically switches to the next when a free tier hits its daily limit.
+
+| Provider | Get a key | Cost | `.env` line |
+|---|---|---|---|
+| Google Gemini | https://aistudio.google.com/app/apikey | free tier, no card | `GEMINI_API_KEY` |
+| Groq | https://console.groq.com/keys | free tier, no card | `GROQ_API_KEY` |
+| OpenRouter | https://openrouter.ai/settings/keys | free models (`openrouter/free`) | `OPENROUTER_API_KEY` |
+| OpenAI | https://platform.openai.com/api-keys | paid | `OPENAI_API_KEY` |
+
+Free tiers have daily limits and may use prompts to improve their models. For real CVs and emails, a paid key is the more private choice.
+
+### 3. Gmail access (optional, Google Cloud, free)
+Skip this step and the app still works: emails open in your own mail app from the Outbox (press *I've sent it* afterwards), and you update replies yourself in the Application Tracker.
+
 1. Open https://console.cloud.google.com and create a project (any name, e.g. "HirePilot").
 2. *APIs & Services > Library*: enable the **Gmail API**.
 3. *Google Auth Platform > Overview*: configure the consent screen.
@@ -40,11 +54,11 @@ npx supabase link --project-ref YOUR-PROJECT-REF
 4. *Data access*: add the scopes `.../auth/gmail.send` and `.../auth/gmail.readonly`.
 5. *Clients > Create client > Web application*. Authorized redirect URI: `https://YOUR-PROJECT-REF.supabase.co/functions/v1/gmail-oauth`. Copy the client ID and secret.
 
-### 3. Optional job-source keys
+### 4. Optional job-source keys
 - **JSearch** (Google for Jobs, which includes LinkedIn, Indeed and Rozee listings): subscribe to the free BASIC plan (200 requests/month) of JSearch on RapidAPI and copy your key. The agent uses at most 3 requests a day.
 - **ReliefWeb API**: the API needs an approved *appname*. Request one with the form at https://apidoc.reliefweb.int (ReliefWeb replies by email). Until then the agent uses ReliefWeb's public Pakistan RSS feed, which has the same listings but no organisation type.
 
-### 4. Fill in and check `.env`
+### 5. Fill in and check `.env`
 Copy `.env.example` to `.env` and fill it in (see the comments in the file). Make `CRON_SECRET` with:
 ```
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -52,10 +66,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 Then check everything without sending anything anywhere:
 ```
 npm run env:check            # format checks; never prints a secret
-npm run env:check -- --live  # also asks OpenAI / RapidAPI whether the keys work
+npm run env:check -- --live  # sends a one-word test to each AI provider you set (and RapidAPI) to prove the keys work
 ```
 
-### 5. Deploy (one command)
+### 6. Deploy (one command)
 ```
 npm run deploy
 ```
@@ -74,17 +88,30 @@ Then finish three steps by hand:
 
 To check the scheduled runs: `select * from cron.job_run_details order by start_time desc limit 10;`
 
-### 6. Start
+### 7. Start
 ```
 npm start                    # http://localhost:3000 (local only, same security headers as production)
 ```
-To host it online, publish the `web/` folder on any static host: Netlify or Cloudflare Pages (which use `web/_headers`), or Vercel (which uses `web/vercel.json`). Then set `APP_URL`, *Site URL* and *Redirect URLs* to the new https address and run `npm run deploy -- --skip-db` again.
+### Put the website online (Vercel)
+1. vercel.com → **Add New… → Project** → import this GitHub repository. Leave the framework as **Other**; `vercel.json` already sets the build (`node scripts/build-config.mjs`) and the output folder (`web`).
+2. **Environment Variables** — only these two, both public:
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_URL` | `https://YOUR-PROJECT-REF.supabase.co` |
+   | `SUPABASE_PUBLISHABLE_KEY` | the `sb_publishable_…` key (Supabase → Project Settings → API Keys) |
 
-### 7. First run
+   Do **not** add the AI keys, Google keys, `CRON_SECRET` or the `sb_secret_` key to Vercel: they live in Supabase (set by `npm run deploy`), and the build refuses a secret key.
+3. **Deploy**, then copy your site address (e.g. `https://hirepilot.vercel.app`) and:
+   - in `.env` set `APP_URL=https://hirepilot.vercel.app` and run `npm run deploy -- --skip-db --skip-functions --yes`;
+   - in Supabase → **Authentication → URL Configuration** set **Site URL** to it and add it to **Redirect URLs**.
+
+Netlify and Cloudflare Pages work the same way (build command `node scripts/build-config.mjs`, publish folder `web`; headers come from `web/_headers`).
+
+### 8. First run
 1. **My Career Profile**: upload your CV (PDF/DOCX/TXT). The text is read in the browser. Fill in target roles and locations.
 2. **Master CV**: press *Build*, then *Find gaps*, answer the questions, and review every section.
 3. **Find Jobs > Search settings**: set keywords, locations and sectors, tick sources, *Save*, then *Run search now*.
-4. **Settings**: *Connect Gmail*.
+4. **Settings**: *Connect Gmail* (only if you set up step 3).
 5. **Apply**: open a strong match and generate the pack. Then either *Prepare email application* (and approve it in the **Outbox**) or apply on the portal and press *I've submitted it*.
 
 ## Job sources (checked live on 2026-12-01)
@@ -120,4 +147,4 @@ npm run verify           # lint + type check + all tests (what CI runs, plus npm
 - The agent only reads email that looks job-related or matches a tracked application or contact. Everything else is skipped and never stored.
 - Job adverts and emails are untrusted text passed to the AI. The worst they can do is skew a score, a draft or a status suggestion. Nothing is sent without your approval.
 - Deleting your account removes all rows, all files and the Gmail token, and revokes Google access.
-- Costs: each daily run makes about 5 scoring calls and up to 10 follow-up drafts, plus about 1 classification call per 8 job emails. With `gpt-4o-mini` that is cents per month.
+- Costs: each daily run makes about 5 scoring calls and up to 10 follow-up drafts, plus about 1 classification call per 8 job emails. With `gpt-4o-mini` that is cents per month. On free tiers (Gemini, Groq, OpenRouter) it costs nothing but is subject to daily limits.

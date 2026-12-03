@@ -38,6 +38,11 @@ const server = createServer(async (req, res) => {
 });
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  server.on("error", (e) => {
+    if (e.code === "EADDRINUSE") console.error(`Port ${PORT} is already in use: HirePilot (or another app) is probably already running at http://localhost:${PORT}.\nClose it, or start on another port:  PORT=3001 npm start  (then use that address as APP_URL).`);
+    else console.error(e.message);
+    process.exit(1);
+  });
   server.listen(PORT, "127.0.0.1", () => console.log(`HirePilot running at http://localhost:${PORT}  (Ctrl+C to stop)`));
 }
 export { server };

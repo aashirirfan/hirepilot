@@ -12,8 +12,9 @@
     "test:db": "node scripts/test-db.mjs",
     "test:functions": "deno test --allow-env --config supabase/functions/deno.json supabase/functions/_shared/",
     "test:web": "node web/tests/smoke.js",
-    "test:scripts": "node --test scripts/env.test.mjs scripts/serve.test.mjs",
-    "verify": "npm run lint && npm run check:functions && npm test"
+    "test:scripts": "node --test scripts/env.test.mjs scripts/serve.test.mjs scripts/build-config.test.mjs",
+    "verify": "npm run lint && npm run check:functions && npm test",
+    "build:config": "node scripts/build-config.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.2.17",

@@ -135,3 +135,13 @@ Deno.test("masterCvText renders filled sections only", () => {
   assert(!t.includes("EDUCATION"));
   assertEquals(masterCvText(null), "");
 });
+
+Deno.test("feeds: a non-feed answer is an error, and padded board titles are cleaned", async () => {
+  const { asFeed, cleanTitle } = await import("./sources.ts");
+  assertThrows(() => asFeed("<!DOCTYPE html><html><body>Checking your browser…</body></html>", "reliefweb.int"), Error, "did not return a feed");
+  assertEquals(asFeed('<?xml version="1.0"?><rss version="2.0"><channel><item><title>A</title></item></channel></rss>', "x.org").items.length, 1);
+  assertEquals(cleanTitle("Data Analyst Jobs in Lahore, Pakistan"), "Data Analyst");
+  assertEquals(cleanTitle("Business Development Manager Job in Karachi"), "Business Development Manager");
+  assertEquals(cleanTitle("Jobs in Lahore"), "Jobs in Lahore");
+  assertEquals(cleanTitle("Programme Officer"), "Programme Officer");
+});

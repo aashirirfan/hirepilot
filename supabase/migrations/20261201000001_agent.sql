@@ -72,7 +72,7 @@ create table public.outbox (
   body text not null check (length(body) between 1 and 20000),
   attachments jsonb not null default '[]' check (jsonb_typeof(attachments) = 'array'),  -- [{"path":"<uid>/file.pdf","filename":"CV.pdf"}]
   thread_id text, in_reply_to text,
-  status text not null default 'draft' check (status in ('draft','approved','sending','sent','failed','cancelled')),
+  status text not null default 'draft' check (status in ('draft','approved','sending','sent','sent_manually','failed','cancelled')),  -- sent_manually: the user sent it from their own mail app (no Gmail connection)
   created_by text not null default 'user' check (created_by in ('user','agent')),
   error text, gmail_message_id text,
   approved_at timestamptz, sent_at timestamptz,
@@ -90,7 +90,7 @@ begin
      and (tg_op = 'INSERT' or old.status is distinct from new.status) then
     raise exception 'only the server can mark an email as sent' using errcode = 'insufficient_privilege';
   end if;
-  if current_user = 'authenticated' and tg_op = 'UPDATE' and old.status in ('sending','sent') then
+  if current_user = 'authenticated' and tg_op = 'UPDATE' and old.status in ('sending','sent','sent_manually') then
     raise exception 'a sent email cannot be changed' using errcode = 'insufficient_privilege';
   end if;
   -- Approval covers exactly the content that was approved: editing it sends it back to draft.
@@ -146,6 +146,11 @@ do $$ declare f text; begin
 revoke all on public.contacts, public.inbox_messages, public.outbox from anon;
 grant select, insert, update, delete on public.contacts, public.inbox_messages, public.outbox to authenticated;
 grant all on public.contacts, public.inbox_messages, public.outbox to service_role;
+-- Do not depend on the project's "grant API access to new tables automatically" setting:
+-- the server role needs every HirePilot table, and signed-in users need the schema itself.
+grant usage on schema public to authenticated, service_role;
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to authenticated, service_role;
 do $$ declare t text; begin
   foreach t in array array['contacts','inbox_messages','outbox'] loop
     execute format('alter table public.%I enable row level security', t);

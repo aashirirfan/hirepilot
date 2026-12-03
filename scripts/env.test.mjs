@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { check, mask, parseEnv } from "./env.mjs";
+import { check, LOCAL_ONLY, mask, parseEnv } from "./env.mjs";
 
 const jwt = (role) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role, ref: "abcdefghijklmnopqrst" })).toString("base64url")}.sig`;
 const GOOD = {
@@ -40,16 +40,38 @@ test("placeholders, bad formats, quotes and SUPABASE_* names are reported", () =
   assert.ok(r.errors.some((e) => e.startsWith("OPENAI_API_KEY still holds")));
   assert.ok(r.errors.some((e) => e.startsWith("APP_URL looks wrong")));
   assert.ok(r.errors.some((e) => e.startsWith("CRON_SECRET looks wrong")));
-  assert.ok(r.errors.some((e) => e.startsWith("SUPABASE_URL: remove it")));
+  assert.ok(r.errors.some((e) => e.startsWith("SUPABASE_URL looks wrong")));
   assert.deepEqual(parseEnv('A="x"\nB = y').problems, ['A: remove the quotes around the value', 'line 2: expected NAME=value with no spaces around "="']);
 });
 
 test("missing required values are errors, missing optional ones are warnings", () => {
-  const r = check(setup({ ...GOOD, GOOGLE_CLIENT_ID: "" }));
-  assert.ok(r.errors.some((e) => e.startsWith("GOOGLE_CLIENT_ID is empty")));
+  const r = check(setup({ ...GOOD, APP_URL: "" }));
+  assert.ok(r.errors.some((e) => e.startsWith("APP_URL is empty")));
   assert.ok(r.warnings.some((w) => w.startsWith("JSEARCH_API_KEY is empty (optional)")));
 });
 
 test(".env must be git-ignored", () => {
   assert.ok(check(setup(GOOD, jwt("anon"), "node_modules\n")).errors.some((e) => e.includes(".gitignore must list .env")));
+});
+
+test("Supabase reference values are validated, matched to web/config.js, and never uploaded", () => {
+  const sb = { SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co", SUPABASE_PUBLISHABLE_KEY: "sb_publishable_x", SUPABASE_SECRET_KEY: "sb_secret_y" };
+  assert.deepEqual(check(setup({ ...GOOD, ...sb }, "sb_publishable_x")).errors, []);
+  assert.ok(check(setup({ ...GOOD, ...sb, SUPABASE_SECRET_KEY: "sb_publishable_x" }, "sb_publishable_x")).errors.some((e) => e.startsWith("SUPABASE_SECRET_KEY looks wrong")));
+  assert.ok(check(setup({ ...GOOD, ...sb, SUPABASE_URL: "https://zzzzzzzzzzzzzzzzzzzz.supabase.co" }, "sb_publishable_x")).errors.some((e) => e.includes("differs from SUPABASE_URL")));
+  assert.ok(check(setup({ ...GOOD, ...sb, SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co/rest/v1/" }, "sb_publishable_x")).errors.some((e) => e.startsWith("SUPABASE_URL looks wrong")));
+  assert.ok(["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"].every(LOCAL_ONLY) && !LOCAL_ONLY("OPENAI_API_KEY"));
+});
+
+test("any one AI provider is enough; none is an error; keys in the wrong slot are caught", () => {
+  const noAi = { ...GOOD, OPENAI_API_KEY: "" };
+  assert.ok(check(setup(noAi)).errors.some((e) => e.startsWith("Add at least one AI key")));
+  for (const [k, v] of [["GEMINI_API_KEY", "AIza" + "x".repeat(35)], ["GEMINI_API_KEY", "AQ.Ab8" + "x".repeat(40)], ["GROQ_API_KEY", "gsk_" + "y".repeat(52)], ["OPENROUTER_API_KEY", "sk-or-v1-" + "z".repeat(64)]])
+    assert.deepEqual(check(setup({ ...noAi, [k]: v })).errors, [], k);
+  assert.ok(check(setup({ ...noAi, OPENAI_API_KEY: "sk-or-v1-" + "z".repeat(64) })).errors.some((e) => e.startsWith("OPENAI_API_KEY looks wrong")));
+});
+
+test("Gmail is optional, but needs both Google values or neither", () => {
+  assert.deepEqual(check(setup({ ...GOOD, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" })).errors, []);
+  assert.ok(check(setup({ ...GOOD, GOOGLE_CLIENT_SECRET: "" })).errors.some((e) => e.startsWith("Gmail needs both")));
 });

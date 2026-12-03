@@ -107,4 +107,13 @@ do $$ begin
    or exists(select 1 from private.gmail_tokens where user_id='cccccccc-0000-0000-0000-000000000003') then raise exception 'FAIL A11 cascade'; end if;
   raise notice 'PASS A11 deleting an account also deletes its emails, contacts, inbox and Gmail token';
 end $$;
+
+do $$ declare st text; begin
+  perform pg_temp.act_as('dddddddd-0000-0000-0000-000000000004');
+  insert into public.outbox(user_id,kind,to_email,subject,body) values (auth.uid(),'application','hr@wfp.org','Application','Dear team');
+  update public.outbox set status='sent_manually' where user_id=auth.uid();
+  select status into st from public.outbox where user_id=auth.uid(); if st<>'sent_manually' then raise exception 'FAIL A12 manual send'; end if;
+  begin update public.outbox set body='changed later' where user_id=auth.uid(); raise exception 'FAIL A12 manual email editable';
+  exception when insufficient_privilege then raise notice 'PASS A12 without Gmail a user can record an email they sent themselves; it is then locked'; end;
+end $$;
 \endif

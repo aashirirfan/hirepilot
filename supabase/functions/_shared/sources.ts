@@ -26,6 +26,13 @@ async function get(c: Env, url: string, init: RequestInit = {}, kind: "json" | "
   if (text.length > MAX_BYTES) throw new Error("Response too large");
   return kind === "json" ? JSON.parse(text) : text;
 }
+/** A 200 answer that is not a feed (bot check, login page, error page) must be reported, not counted as "0 jobs". */
+export function asFeed(xml: string, host: string) {
+  if (!/<(rss|feed|rdf:RDF)[\s>]/i.test(xml.slice(0, 3000))) throw new Error(`${host} did not return a feed (it may be blocking automated requests)`);
+  return parseFeed(xml);
+}
+/** "Data Analyst Jobs in Lahore, Pakistan" -> "Data Analyst" (job boards pad feed titles for search engines). */
+export const cleanTitle = (s: string) => s.replace(/\s+jobs?\s+in\s+[^|]+$/i, "").trim() || s;
 const list = (v: unknown): string[] => (Array.isArray(v) ? v : String(v ?? "").split(/[,\n]/)).map((x) => String(x).trim()).filter(Boolean);
 const queriesFrom = (cfg: Cfg, prefs: Prefs) => (list(cfg.queries).length ? list(cfg.queries) : (prefs.keywords ?? []).slice(0, 5));
 const slug = (s: string) => { if (!/^[A-Za-z0-9_.-]{1,80}$/.test(s)) throw new Error(`Invalid board name: ${clip(s, 40)}`); return s; };
@@ -53,7 +60,7 @@ const reliefweb: Fetcher = async (cfg, _p, c) => {
   }
   // No approved appname yet: the public RSS feed has the same Pakistan listings (without organisation type).
   const xml = await get(c, `https://reliefweb.int/jobs/rss.xml?advanced-search=%28C${countryId}%29`, {}, "text");
-  return parseFeed(xml).items.map((i): Job => {
+  return asFeed(xml, "reliefweb.int").items.map((i): Job => {
     const grab = (label: string) => i.description.match(new RegExp(`${label}:\\s*([^\\n]+)`, "i"))?.[1]?.trim() ?? "";
     const company = grab("Organization") || grab("Source"), country = grab("Country") || "Pakistan";
     return {
@@ -170,11 +177,11 @@ const jsearch: Fetcher = async (cfg, prefs, c) => {
 // ---------- RSS / Atom (Mustakbil, WHO, ReliefWeb searches, any board with a feed) ----------
 const rss: Fetcher = async (cfg, _p, c) => (await Promise.all((Array.isArray(cfg.feeds) ? cfg.feeds : []).slice(0, 12).map(async (f: any) => {
   const xml = await get(c, String(f.url), {}, "text");
-  const feed = parseFeed(xml);
+  const feed = asFeed(xml, safeUrl(String(f.url)).hostname);
   return feed.items.slice(0, 200).map((i): Job => {
     const company = i.company || String(f.name || feed.title || "");
     return {
-      source: "rss", external_id: i.id, title: i.title, company, location: [i.city, i.country].filter(Boolean).join(", "), country: i.country || null, description: i.description,
+      source: "rss", external_id: i.id, title: cleanTitle(i.title), company, location: [i.city, i.country].filter(Boolean).join(", "), country: i.country || null, description: i.description,
       url: i.link, posted_at: i.date, deadline: null, sector: f.sector || classifySector(company), apply_email: extractApplyEmail(i.description),
     };
   });
