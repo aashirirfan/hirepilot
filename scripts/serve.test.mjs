@@ -16,7 +16,9 @@ const get = (path, method = "GET") => new Promise((ok, no) => {
 test("serves the app with security headers", async () => {
   const r = await get("/");
   assert.equal(r.status, 200);
-  assert.match(r.body, /<title>HirePilot<\/title>/);
+  assert.match(r.body, /<title>HirePilot · Your job search, piloted<\/title>/);
+  assert.match(r.body, /property="og:image" content="https:\/\/[^"]+\/og\.jpg"/); // link previews need an absolute image URL
+  const og = await get("/og.jpg"); assert.equal(og.status, 200); assert.match(og.headers["content-type"], /image\/jpeg/);
   const fav = await get("/favicon.svg"), png = await get("/icon-180.png");
   assert.equal(fav.status, 200); assert.match(fav.headers["content-type"], /image\/svg\+xml/);
   assert.equal(png.status, 200); assert.match(png.headers["content-type"], /image\/png/);

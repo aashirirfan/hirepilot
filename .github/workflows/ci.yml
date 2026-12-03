@@ -28,7 +28,11 @@ jobs:
         run: npm run check:functions
       - name: Tests (database RLS, functions, web, scripts)
         run: npm test
-      - name: Scan for committed secrets
-        uses: gitleaks/gitleaks-action@v2
+      # Scans the WHOLE git history (not just the new commits), so it also works on a repository's first push,
+      # where gitleaks-action fails trying to diff against a parent of the first commit.
+      - name: Scan the whole history for committed secrets
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: 8.24.3
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz gitleaks
+          ./gitleaks git . --redact --verbose --no-banner

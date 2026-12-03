@@ -1,5 +1,10 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("hp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>HirePilot</title>
+<html lang="en"><head><meta charset="utf-8"><script>try{var t=localStorage.getItem("hp-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>HirePilot · Your job search, piloted</title>
+<meta name="description" content="HirePilot finds UN, NGO and private-sector jobs, tailors your CV and cover letter for each one, and drafts every email for your approval."><link rel="canonical" href="https://hirepilot-nine.vercel.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="HirePilot"><meta property="og:url" content="https://hirepilot-nine.vercel.app/">
+<meta property="og:title" content="HirePilot · Your job search, piloted"><meta property="og:description" content="HirePilot finds UN, NGO and private-sector jobs, tailors your CV and cover letter for each one, and drafts every email for your approval.">
+<meta property="og:image" content="https://hirepilot-nine.vercel.app/og.jpg"><meta property="og:image:secure_url" content="https://hirepilot-nine.vercel.app/og.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="HirePilot: Your job search, piloted. Matched jobs with match scores.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="HirePilot · Your job search, piloted"><meta name="twitter:description" content="HirePilot finds UN, NGO and private-sector jobs, tailors your CV and cover letter for each one, and drafts every email for your approval."><meta name="twitter:image" content="https://hirepilot-nine.vercel.app/og.jpg"><meta name="twitter:image:alt" content="HirePilot: Your job search, piloted.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#f3f1ec" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdnjs.cloudflare.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -228,13 +233,45 @@ main.enter .grid>.card{animation:rise .5s var(--ease) both}main.enter .grid>.car
 /* ---------- responsive ---------- */
 @media(max-width:1040px){main{padding:36px 28px 60px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}#auth{gap:40px}}
 @media(max-width:860px){#auth{flex-direction:column;justify-content:flex-start;gap:28px;padding-top:56px}.hero{max-width:none}.hero .brand{margin-bottom:24px}.auth-card{width:100%;max-width:440px}}
+/* ---------- phone navigation ---------- */
+#mtop,#mtabs,#msheet{display:none}
+:root{--bar:rgba(255,255,255,.9)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bar:rgba(22,25,34,.92)}}:root[data-theme=dark]{--bar:rgba(22,25,34,.92)}
+.icon-btn{position:relative;flex:none;width:40px;height:40px;min-height:0;padding:0;margin:0;border-radius:12px;background:var(--fill);background-image:none;border:1px solid transparent;color:var(--ink);box-shadow:none}
+.icon-btn:hover{background:var(--fill-h)}.icon-btn svg{width:19px;height:19px}
+.icon-btn b,.mt-ic b{position:absolute;top:-4px;right:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--pri);color:var(--on-pri);font:700 10.5px/18px var(--sans);text-align:center;box-shadow:0 0 0 2px var(--glass-strong)}
 @media(max-width:760px){
  body.in #app{display:block}
- nav{width:auto;height:auto;position:sticky;top:8px;z-index:20;margin:8px;flex-direction:row;gap:2px;overflow-x:auto;padding:6px;border-radius:18px}
- nav h1,nav .sep{display:none}nav .item{width:auto;white-space:nowrap;min-height:44px;padding:8px 12px}.nav-foot{margin:0;padding:0 0 0 6px;border:0}.nav-foot .signout{flex:none}
- main{padding:22px 16px 56px}.row{grid-template-columns:1fr}
+ #nav{display:none}
+ #mtop{position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:30;display:flex;align-items:center;gap:8px;margin:8px 10px 0;padding:7px 8px 7px 10px;border-radius:18px;
+  background:var(--bar);border:1px solid var(--edge);box-shadow:var(--sh);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+ #mtop .mt-brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0;margin:0;padding:0;min-height:40px;background:none;border:0;box-shadow:none;color:var(--ink);font:400 22px var(--serif);letter-spacing:-.01em;justify-content:flex-start}
+ #mtop .mt-brand .logo{width:30px;height:30px;border-radius:9px}#mtop .mt-brand .logo svg{width:16px;height:16px;stroke-width:2.1}
+ #mtop .icon-btn[aria-current]{background:var(--pri-soft);color:var(--pri)}
+ #mtabs{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:40;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:24px;
+  background:var(--bar);border:1px solid var(--edge);box-shadow:var(--sh-lg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+ .mtab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;margin:0;padding:4px 2px;border:0;border-radius:18px;background:none;background-image:none;box-shadow:none;
+  color:var(--mut);font:600 11px/1.1 var(--sans);letter-spacing:0;transition:color .2s var(--ease)}
+ .mtab:hover{background:none;color:var(--ink)}.mtab:active{transform:scale(.96)}
+ .mt-ic{position:relative;display:grid;place-items:center;width:54px;height:30px;border-radius:16px;transition:background .25s var(--ease)}
+ .mt-ic svg{width:21px;height:21px}
+ .mtab.on{color:var(--ink)}.mtab.on .mt-ic{background:var(--pri-soft);color:var(--pri);view-transition-name:tabsel}
+ #msheet{position:fixed;inset:0;z-index:60;display:block}#msheet[hidden]{display:none}
+ .ms-backdrop{position:absolute;inset:0;background:rgba(8,10,16,.34);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .28s var(--ease)}
+ .ms-panel{position:absolute;left:0;right:0;bottom:0;max-height:84vh;overflow:auto;padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;
+  background:var(--glass-strong);border:1px solid var(--edge);border-bottom:0;box-shadow:var(--sh-lg);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);transform:translateY(100%);transition:transform .34s var(--ease);overscroll-behavior:contain}
+ #msheet.open .ms-backdrop{opacity:1}#msheet.open .ms-panel{transform:none}
+ .ms-handle{width:40px;height:5px;border-radius:3px;background:var(--line2);margin:4px auto 10px}
+ .ms-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 6px}.ms-head h2{font-size:30px;margin:0}
+ .ms-group{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:16px 4px 8px}
+ .ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .ms-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;min-height:88px;margin:0;padding:14px;border-radius:18px;text-align:left;
+  background:var(--glass);background-image:none;border:1px solid var(--edge);box-shadow:none;color:var(--ink);font:600 14px/1.3 var(--sans)}
+ .ms-tile:hover{background:var(--fill-h)}.ms-tile .ti{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--pri-soft);color:var(--pri)}
+ .ms-tile[aria-current]{border-color:color-mix(in srgb,var(--pri) 45%,transparent);box-shadow:0 0 0 3px var(--pri-soft)}
+ .ms-signout{width:100%;margin:18px 0 0;justify-content:center;background:var(--fill);background-image:none;border:1px solid transparent;color:var(--bad);box-shadow:none}.ms-signout:hover{background:var(--bad-soft)}
+ main{padding:20px 16px calc(112px + env(safe-area-inset-bottom,0px))}.row{grid-template-columns:1fr}
  h2{font-size:36px}.stat b{font-size:36px}.card{padding:18px;border-radius:18px}
- button{min-height:44px}.toasts{right:16px;left:16px;bottom:16px;width:auto}}
+ button{min-height:44px}.toasts{right:12px;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:auto}.t{background:var(--bar)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(prefers-reduced-transparency:reduce){nav,.card,.auth-card,.t{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--wall)}#aurora{display:none}}
 </style></head><body><canvas id="aurora" aria-hidden="true"></canvas><div id="progress" aria-hidden="true"></div><div id="auth"></div><div id="toast" class="toasts" role="region" aria-label="Notifications"></div><div id="app"><nav id="nav"></nav><main id="main"></main></div>
@@ -323,11 +360,12 @@ const ICON={grid:["r 3 3 7 7 1","r 14 3 7 7 1","r 14 14 7 7 1","r 3 14 7 7 1"],b
  trend:["M22 7 13.5 15.5 8.5 10.5 2 17","M16 7h6v6"],user:["M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2","c 12 7 4"],
  sliders:["M4 21v-7","M4 10V3","M12 21v-9","M12 8V3","M20 21v-5","M20 12V3","M1 14h6","M9 8h6","M17 16h6"],logout:["M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4","m16 17 5-5-5-5","M21 12H9"],
  sun:["c 12 12 4","M12 2v2","M12 20v2","m4.93 4.93 1.41 1.41","m17.66 17.66 1.41 1.41","M2 12h2","M20 12h2","m6.34 17.66-1.41 1.41","m19.07 4.93-1.41 1.41"],moon:["M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"],
+ menu:["M4 6h16","M4 12h16","M4 18h10"],x:["M18 6 6 18","M6 6l12 12"],
  clip:["m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"]};
 function icon(n){const s=ICON[n];if(!s)return"";return `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${s.map(p=>{const a=p.split(" ");
  return a[0]==="c"?`<circle cx="${a[1]}" cy="${a[2]}" r="${a[3]}"/>`:a[0]==="r"?`<rect x="${a[1]}" y="${a[2]}" width="${a[3]}" height="${a[4]}" rx="${a[5]}"/>`:`<path d="${p}"/>`}).join("")}</svg>`}
 const VIEW_ICON={"Dashboard":"grid","Alerts":"bell","Master CV":"file","Find Jobs":"search","Apply":"send","Outbox":"inbox","Networking":"users","Application Tracker":"list","AI CV Optimizer":"sparkle","Cover Letter Generator":"mail","Interview Coach":"mic","LinkedIn Optimizer":"briefcase","Career Growth Advisor":"trend","My Career Profile":"user","Settings":"sliders"};
-function nav(){$("#nav").setAttribute("aria-label","Main");badgeTitle(S.notes.filter(x=>!x.read).length);$("#nav").innerHTML=`<h1><span class="logo">${icon("send")}</span><span class="wm">HirePilot</span></h1>`+VIEWS.map((v,i)=>v[0]==="|"?`<div class="sep">${v.slice(1)}</div>`:`<button type="button" class="item${i===view?" on":""}"${i===view?' aria-current="page"':""} onclick="go(${i})">${icon(VIEW_ICON[v])}${v}${badge(v)}</button>`).join("")+`<div class="nav-foot"><button type="button" class="item signout" onclick="signOut()">${icon("logout")}Sign out</button>${themeBtn()}</div>`}
+function nav(){mobileNav();$("#nav").setAttribute("aria-label","Main");badgeTitle(S.notes.filter(x=>!x.read).length);$("#nav").innerHTML=`<h1><span class="logo">${icon("send")}</span><span class="wm">HirePilot</span></h1>`+VIEWS.map((v,i)=>v[0]==="|"?`<div class="sep">${v.slice(1)}</div>`:`<button type="button" class="item${i===view?" on":""}"${i===view?' aria-current="page"':""} onclick="go(${i})">${icon(VIEW_ICON[v])}${v}${badge(v)}</button>`).join("")+`<div class="nav-foot"><button type="button" class="item signout" onclick="signOut()">${icon("logout")}Sign out</button>${themeBtn()}</div>`}
 /** go(index) or go("View name"). */
 function go(i){const k=typeof i==="string"?VIEWS.indexOf(i):i;const to=k>=0&&VIEWS[k][0]!=="|"?k:0;
  const run=()=>{view=to;nav();render();scrollTo(0,0);enterMain();if(VIEWS[view]==="Dashboard")countUp($("#main"))};

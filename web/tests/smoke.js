@@ -124,6 +124,16 @@ const since=n=>calls.slice(n);
  n=calls.length;d.querySelector("#toast").innerHTML="";w.__unauth=2;w.__refreshFails=true;await w.ai("prompt",null,false);await wait(1400);
  ok(/session has ended/.test(d.querySelector("#toast").textContent)&&since(n).some(c=>c[0]==="signOut"&&c[1]==="local"),"a revoked session says 'Your session has ended' and signs out on this device only");
  w.__unauth=0;d.querySelector("#toast").innerHTML="";
+ // phone navigation: bottom tabs, More sheet, keyboard close
+ w.go("Find Jobs");const tabs=d.querySelector("#mtabs");
+ ok(tabs&&tabs.querySelectorAll(".mtab").length===5&&tabs.querySelector(".mtab.on").textContent.trim()==="Jobs","phone tab bar shows Home, Jobs, Apply, Outbox, More with the current tab marked");
+ w.go("Interview Coach");ok(d.querySelector("#mt-more").classList.contains("on"),"pages inside More highlight the More tab");
+ w.openMore();const sheet=d.querySelector("#msheet");
+ ok(!sheet.hidden&&sheet.querySelectorAll(".ms-tile").length===10&&sheet.querySelector('[role="dialog"][aria-modal="true"]')&&d.querySelector("#mt-more").getAttribute("aria-expanded")==="true","More opens an accessible sheet listing the other 10 pages");
+ d.dispatchEvent(new w.KeyboardEvent("keydown",{key:"Escape"}));await wait(20);
+ ok(d.querySelector("#mt-more").getAttribute("aria-expanded")==="false"&&d.body.style.overflow==="","Esc closes the sheet and restores scrolling");
+ w.openMore();[...d.querySelectorAll(".ms-tile")].find(b=>b.textContent.includes("Networking")).click();await wait(20);
+ ok(w.eval("VIEWS[view]")==="Networking"&&d.querySelector("#mtop .mt-brand"),"tapping a tile opens that page");
  // theme: manual dark/light, remembered, reversible to "System"
  const root=d.documentElement;w.setTheme("dark");
  ok(root.dataset.theme==="dark"&&w.localStorage.getItem("hp-theme")==="dark"&&/Switch to light mode/.test(d.querySelector(".theme-btn").getAttribute("aria-label")),"choosing Dark applies it, remembers it, and the toggle offers Light");

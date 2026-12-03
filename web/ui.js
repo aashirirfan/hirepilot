@@ -221,3 +221,53 @@ async function invokeFn(name, body) {
   }
   throw e;
 }
+
+// ======================= Phone navigation: top bar, bottom tabs, "More" sheet =======================
+const TABS = [["Dashboard", "Home", "grid"], ["Find Jobs", "Jobs", "search"], ["Apply", "Apply", "send"], ["Outbox", "Outbox", "inbox"]];
+const MORE = [["Job search", ["Master CV", "Networking", "Application Tracker"]], ["Tools", ["AI CV Optimizer", "Cover Letter Generator", "Interview Coach", "LinkedIn Optimizer", "Career Growth Advisor"]], ["Account", ["My Career Profile", "Settings"]]];
+/** Creates a phone-nav container once. The top bar goes FIRST in #app (so it can stick to the top); others go last. */
+const ensureEl = (id, tag, first) => { let e = document.getElementById(id); if (!e) { e = document.createElement(tag); e.id = id; const app = document.getElementById("app"); if (first) app.prepend(e); else app.appendChild(e); } return e; };
+function mobileNav() {
+  if (!document.getElementById("app")) return;
+  const cur = VIEWS[view], unread = S.notes.filter((x) => !x.read).length, ob = S.outbox.filter((o) => ["draft", "approved", "failed"].includes(o.status)).length;
+  const top = ensureEl("mtop", "header", true), tabs = ensureEl("mtabs", "div"); // a div, not <nav>: the desktop sidebar styles target nav elements
+  tabs.setAttribute("role", "navigation"); tabs.setAttribute("aria-label", "Main (mobile)");
+  top.innerHTML = `<button type="button" class="mt-brand" onclick="go('Dashboard')" aria-label="HirePilot, go to Home"><span class="logo">${icon("send")}</span>HirePilot</button>
+ <button type="button" class="icon-btn" onclick="go('Alerts')" aria-label="Alerts${unread ? `, ${unread} unread` : ""}"${cur === "Alerts" ? ' aria-current="page"' : ""}>${icon("bell")}${unread ? `<b>${unread}</b>` : ""}</button>${themeBtn()}`;
+  const inMore = !TABS.some((t) => t[0] === cur) && cur !== "Alerts";
+  tabs.innerHTML = TABS.map(([v, l, ic]) => `<button type="button" class="mtab${cur === v ? " on" : ""}"${cur === v ? ' aria-current="page"' : ""} onclick="go('${v}')"><span class="mt-ic">${icon(ic)}${v === "Outbox" && ob ? `<b>${ob}</b>` : ""}</span>${l}</button>`).join("")
+    + `<button type="button" class="mtab${inMore ? " on" : ""}" id="mt-more" onclick="openMore()" aria-haspopup="dialog" aria-expanded="false"${inMore ? ' aria-current="page"' : ""}><span class="mt-ic">${icon("menu")}</span>More</button>`;
+}
+let MS_KEY = null;
+function openMore() {
+  const s = ensureEl("msheet", "div"), cur = VIEWS[view];
+  s.innerHTML = `<div class="ms-backdrop" onclick="closeMore()"></div><div class="ms-panel" role="dialog" aria-modal="true" aria-labelledby="ms-title">
+ <div class="ms-handle" aria-hidden="true"></div><div class="ms-head"><h2 id="ms-title">All pages</h2><button type="button" class="icon-btn" aria-label="Close" onclick="closeMore()">${icon("x")}</button></div>
+ ${MORE.map(([g, vs]) => `<div class="ms-group">${g}</div><div class="ms-grid">${vs.map((v) => `<button type="button" class="ms-tile"${cur === v ? ' aria-current="page"' : ""} onclick="closeMore();go('${v}')"><span class="ti">${icon(VIEW_ICON[v])}</span>${v}</button>`).join("")}</div>`).join("")}
+ <button type="button" class="ms-signout" onclick="closeMore();signOut()">${icon("logout")}Sign out</button></div>`;
+  s.hidden = false; document.body.style.overflow = "hidden";
+  document.getElementById("mt-more")?.setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add("open")));
+  (s.querySelector(".ms-tile[aria-current]") || s.querySelector(".ms-tile"))?.focus({ preventScroll: true });
+  MS_KEY = (e) => {
+    if (e.key === "Escape") closeMore();
+    if (e.key === "Tab") { // keep focus inside the sheet
+      const f = [...s.querySelectorAll("button")], a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+  };
+  document.addEventListener("keydown", MS_KEY);
+  // swipe down on the sheet to close it
+  const panel = s.querySelector(".ms-panel"); let y0 = null, dy = 0;
+  panel.addEventListener("touchstart", (e) => { if (panel.scrollTop <= 0) { y0 = e.touches[0].clientY; dy = 0; panel.style.transition = "none"; } }, { passive: true });
+  panel.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); panel.style.transform = `translateY(${dy}px)`; }, { passive: true });
+  panel.addEventListener("touchend", () => { if (y0 === null) return; panel.style.transition = ""; panel.style.transform = ""; y0 = null; if (dy > 90) closeMore(); });
+}
+function closeMore() {
+  const s = document.getElementById("msheet"); if (!s || s.hidden) return;
+  s.classList.remove("open"); document.body.style.overflow = "";
+  if (MS_KEY) { document.removeEventListener("keydown", MS_KEY); MS_KEY = null; }
+  const more = document.getElementById("mt-more"); more?.setAttribute("aria-expanded", "false");
+  setTimeout(() => { s.hidden = true; s.innerHTML = ""; }, reduceMotion() ? 0 : 300);
+  more?.focus({ preventScroll: true });
+}
