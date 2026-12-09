@@ -133,6 +133,7 @@ function jobs(){const now=today(),pr=S.prefs,kw=(pr.keywords&&pr.keywords.length
  <b>Sources</b>${PROV.map(([p,l,hint,def])=>{const s=S.sources[p],en=s?s.enabled:false,txt=s?cfgText(p,s.config):def;
   return `<div class="src"><label style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)"><input type="checkbox" id="so_${p}" style="width:auto;margin:0 6px 0 0" ${en||(!s&&!Object.keys(S.sources).length&&DEFAULT_ON.includes(p))?"checked":""}>${l}</label>${p==="jsearch"&&!S.status.jsearch?'<small class="muted"> needs JSEARCH_API_KEY on the server</small>':""}${p==="reliefweb"&&!S.status.reliefweb_api?'<small class="muted"> ReliefWeb blocks cloud servers: request a free app name at apidoc.reliefweb.int and set RELIEFWEB_APPNAME</small>':""}${hint?`<textarea id="sc_${p}" placeholder="${esc(hint)}" style="min-height:${p==="rss"||p==="workday"?70:40}px">${esc(txt)}</textarea>`:""}</div>`}).join("")}
  <button onclick="saveSearch(this)">Save search settings</button>`:""}</div>
+ ${kw.length?`<div class="card"><b>Find jobs on LinkedIn</b> <small class="muted">LinkedIn does not share its jobs with apps. Open a search (past week, ${esc(liLoc(pr.locations))}), then paste good vacancies below.</small><div style="margin-top:8px">${kw.slice(0,8).map(k=>`<a class="pill" style="margin:3px" href="${esc(liJobs(k,liLoc(pr.locations)))}" target="_blank" rel="noopener">LinkedIn: ${esc(k)}</a>`).join("")}</div></div>`:""}
  <div class="card"><b>Add a vacancy yourself</b> <small class="muted">from a newspaper, WhatsApp, LinkedIn post, PDF or any site</small><label style="display:block;margin-top:10px">Paste the full vacancy text</label><textarea id="j_paste" placeholder="Paste the advert here and let AI fill the fields below"></textarea><button class="g" onclick="parseVacancy(this)">Fill fields with AI</button>
  <div class="row"><div><label>Title</label><input id="j_t"></div><div><label>Company</label><input id="j_c"></div><div><label>Location</label><input id="j_l"></div><div><label>Application URL</label><input id="j_u"></div><div><label>Apply-by email (if the ad gives one)</label><input id="j_e" type="email"></div><div><label>Deadline</label><input id="j_d" type="date"></div></div><label>Job description</label><textarea id="j_x"></textarea><button onclick="addJob()">Add job</button></div>
  <details class="card"><summary><b>Sites without a feed: check these yourself</b></summary><p class="sub" style="margin-top:8px">These portals do not publish a feed the agent can read (or block automated access). Open them, then paste good vacancies above.</p>${PORTALS.map(([n,u])=>`<a class="pill" style="margin:3px" href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join("")}</details>
@@ -260,6 +261,10 @@ async function openAtt(id,i){const a=S.outbox.find(x=>x.id===id).attachments[i];
 
 // ======================= 5. Networking =======================
 const liSearch=q=>"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(q);
+/** LinkedIn's own job search, pre-filled (f_TPR=r604800 = posted in the past week). Just a link: no scraping, no automation. */
+const liJobs=(q,loc)=>"https://www.linkedin.com/jobs/search/?"+new URLSearchParams({keywords:q,location:loc,f_TPR:"r604800"});
+/** First real place from the Locations list (skips codes like PK and "Remote"); Pakistan when there is none. */
+const liLoc=locs=>(locs||[]).find(l=>l.length>3&&!/^remote$/i.test(l))||"Pakistan";
 const gSearch=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
 const CSTAT={to_contact:"To contact",messaged:"Messaged",replied:"Replied",no_reply:"No reply",not_relevant:"Not relevant"};
 function networking(){const j=J(),co=j?j.company:"";

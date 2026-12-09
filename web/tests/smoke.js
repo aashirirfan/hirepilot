@@ -70,7 +70,11 @@ const since=n=>calls.slice(n);
  n0=calls.length;await w.runSearchNow(d.createElement("button"));await wait(30);
  const sTo=d.querySelector("#toast .t");
  ok(!calls.slice(n0).some(c=>c[0]==="fn"&&c[2]&&c[2].action==="search")&&/One more step/.test(sTo?.textContent||"")&&/t-warning/.test(sTo?.className||""),"no sources ticked: 'One more step' warning, not an error, and no search");
- w.go("Find Jobs");w.eval("JF.setup=true");w.jobs();d.querySelector("#so_rss").checked=true;await w.storeSearch(); // leave a source on for later steps
+ w.go("Find Jobs");w.eval("JF.setup=true");w.jobs();d.querySelector("#so_rss").checked=true;d.querySelector("#sp_k").value="Monitoring\nEvaluation";await w.storeSearch();w.jobs(); // leave a source on for later steps
+ // LinkedIn job-search links: one per keyword, location from settings, past week, open in a new tab safely
+ const li=[...d.querySelectorAll('a[href^="https://www.linkedin.com/jobs/search/"]')],lu=li[0]&&new URL(li[0].href);
+ ok(li.length===2&&lu.searchParams.get("keywords")==="Monitoring"&&lu.searchParams.get("f_TPR")==="r604800"&&lu.searchParams.get("location")&&li.every(a=>a.target==="_blank"&&a.rel.includes("noopener")),"Find Jobs: 'LinkedIn: keyword' links open LinkedIn's job search (past week) in a new tab");
+ ok(w.eval('liLoc(["PK","Remote","Islamabad"])')==="Islamabad"&&w.eval("liLoc([])")==="Pakistan","LinkedIn location skips codes and Remote, defaults to Pakistan");
 
  // Apply -> email draft with PDF attachments
  // runSearchNow reloaded everything from the (empty) mock DB: put the job and master CV back.
